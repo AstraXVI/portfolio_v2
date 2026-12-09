@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" id="meta-theme-color" content="#f4f6f8">
+  <title>Jhon Paolo Gaita — Full-Stack Systems Developer</title>
+  <meta name="description" content="Developer portfolio of Jhon Paolo Gaita — Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
+
+  <!-- Prevent theme flash before first paint -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("portfolio_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved || (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+        var meta = document.getElementById("meta-theme-color");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#0f1216" : "#f4f6f8");
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/default.css">
+  <link rel="stylesheet" href="css/overlays.css">
+  <link rel="stylesheet" href="css/system.css">
+</head>
+<body>
+  <a class="skip-link" id="skip-link" href="#main-content">Skip to content</a>
+
+  <!-- 1. Sticky Top Bar -->
+  <header class="topbar" id="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-left">
+        <a href="#top" class="brand-link" id="brand-name">Jhon Paolo Gaita</a>
+        <span class="status-pill" id="availability-pill" title="Availability status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text" id="availability-text">Open to work</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions" id="topbar-actions">
+        <div id="topbar-controls-slot"></div>
+
+        <button
+          type="button"
+          class="btn btn-ghost icon-btn topbar-desktop-only"
+          id="theme-toggle"
+          aria-label="Switch color theme"
+          title="Switch light/dark theme"
+        >
+          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <a class="btn" id="resume-link" href="assets/resume.pdf" target="_blank" rel="noopener noreferrer">Resume</a>
+        <a class="btn topbar-desktop-only" href="#contact">Contact</a>
+
+        <button
+          type="button"
+          class="btn mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-expanded="false"
+          aria-controls="mobile-nav-panel"
+          aria-label="Open navigation and view options"
+        >
+          Menu
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile slide-down menu panel (replaces crowded mobile controls) -->
+    <div class="mobile-nav-panel" id="mobile-nav-panel" hidden></div>
+  </header>
+
+  <!-- Default Scroll Page -->
+  <main id="main-content">
+    <div id="top"></div>
+
+    <!-- 2. Hero -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container" id="hero-mount"></div>
+    </section>
+
+    <!-- 3. Top 3 Projects -->
+    <section class="section" id="projects" aria-labelledby="projects-heading">
+      <div class="container" id="projects-mount"></div>
+    </section>
+
+    <!-- 4. Stack (Relationship / Schema Map) -->
+    <section class="section" id="stack" aria-labelledby="stack-heading">
+      <div class="container" id="stack-mount"></div>
+    </section>
+
+    <!-- 5. Experience (Changelog) -->
+    <section class="section" id="experience" aria-labelledby="experience-heading">
+      <div class="container" id="experience-mount"></div>
+    </section>
+
+    <!-- 6. Contact ("New Request" Ticket) -->
+    <section class="section" id="contact" aria-labelledby="contact-heading">
+      <div class="container" id="contact-mount"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span id="footer-identity">Jhon Paolo Gaita · Full-Stack Systems Developer</span>
+      <span>Content driven by <code>data/portfolio.json</code></span>
+    </div>
+  </footer>
+
+  <!-- Mount points for System Shell & Overlays -->
+  <div id="system-shell-mount" hidden></div>
+  <div id="overlays-mount"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

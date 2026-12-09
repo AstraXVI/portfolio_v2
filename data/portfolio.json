@@ -1,0 +1,326 @@
+{
+  "profile": {
+    "name": "Jhon Paolo Gaita",
+    "title": "Full-Stack Systems Developer",
+    "location": "Manila, PH (UTC+8)",
+    "availability": {
+      "status": "Open to work",
+      "detail": "Available for Junior/Mid full-time roles & select Q2 freelance",
+      "isOpen": true
+    },
+    "valueStatement": "I design and build reliable web systems, internal tools, and data-heavy interfaces that teams can operate without friction.",
+    "summaryFacts": [
+      { "label": "Focus", "value": "Laravel, SAP Integration (API), jQuery, MySQL, Design Systems" },
+      { "label": "Experience", "value": "3+ years shipping production web software" },
+      { "label": "Location", "value": "Manila, PH · Remote-friendly" },
+      { "label": "Response", "value": "Within 24 hours" }
+    ],
+    "resumeUrl": "assets/resume.pdf",
+    "resumeFilename": "Jhon-Paolo-Gaita-Resume.pdf",
+    "contact": {
+      "email": "jhonpaologaita16@gmail.com",
+      "github": "https://github.com/AstraXVI",
+      "linkedin": "https://linkedin.com/in/jpgaita",
+      "website": "https://astraxvi.github.io/portfolio/"
+    }
+  },
+  "audiences": {
+    "recruiter": {
+      "label": "Recruiter",
+      "valueStatement": "I design and build reliable web systems, internal tools, and data-heavy interfaces that teams can operate without friction.",
+      "heroNote": "3+ years building production web systems, API integrations, and internal tools. Ready for Junior/Mid Full-Stack Developer roles.",
+      "projectOrder": ["ledger-ops", "dispatch-grid", "schema-doc"]
+    },
+    "client": {
+      "label": "Client",
+      "valueStatement": "I turn messy operational spreadsheets and slow legacy workflows into fast, maintainable web applications.",
+      "heroNote": "Fixed-scope engagements from architecture spec to production handoff. Clear weekly demos and zero agency overhead.",
+      "projectOrder": ["dispatch-grid", "ledger-ops", "schema-doc"]
+    },
+    "developer": {
+      "label": "Developer",
+      "valueStatement": "I build boringly dependable web systems—strict schemas, predictable state machines, and zero-bloat UI.",
+      "heroNote": "Preferring PostgreSQL constraints over app-layer prayer, explicit state transitions, and measurable latency budgets.",
+      "projectOrder": ["schema-doc", "ledger-ops", "dispatch-grid"]
+    }
+  },
+  "projects": [
+    {
+      "id": "ledger-ops",
+      "code": "PRJ-01",
+      "name": "LedgerOps",
+      "year": "2025",
+      "status": "Production",
+      "role": "Lead Full-Stack Engineer",
+      "outcome": "Replaced a 4-spreadsheet monthly reconciliation workflow with an auditable double-entry web ledger used daily by finance and ops.",
+      "audienceOutcomes": {
+        "recruiter": "Owned end-to-end architecture and frontend delivery for an internal double-entry reconciliation platform used daily by finance and operations.",
+        "client": "Eliminated manual CSV reconciliation across four spreadsheets and gave finance a single audit-ready workspace.",
+        "developer": "Implemented an append-only ledger schema in PostgreSQL with idempotent ingestion workers and keyboard-first reconciliation tables."
+      },
+      "stack": ["TypeScript", "PostgreSQL", "Node.js", "REST API"],
+      "links": {
+        "live": null,
+        "repo": null
+      },
+      "caseStudy": {
+        "problem": "Finance analysts were reconciling payment gateway exports against bank statements across four disconnected spreadsheets. Version conflicts were common, audit trails were manual, and month-end close stalled whenever a CSV format changed.",
+        "erd": [
+          {
+            "table": "accounts",
+            "fields": ["id (PK)", "code (UNIQUE)", "currency", "type (asset|liability)"]
+          },
+          {
+            "table": "journal_entries",
+            "fields": ["id (PK)", "idempotency_key (UNIQUE)", "posted_at", "source_ref"]
+          },
+          {
+            "table": "ledger_lines",
+            "fields": ["id (PK)", "entry_id (FK)", "account_id (FK)", "amount_minor (BIGINT)"]
+          },
+          {
+            "table": "reconciliations",
+            "fields": ["id (PK)", "line_id (FK)", "bank_tx_id (FK)", "matched_by"]
+          }
+        ],
+        "architecture": [
+          "CSV / Webhook Ingest → Idempotent Normalizer Queue",
+          "Normalizer → PostgreSQL Append-Only Ledger (Trigger checks sum = 0)",
+          "REST Read API → Virtualized Reconciliation UI with Keyboard Triage"
+        ],
+        "decisions": [
+          {
+            "decision": "Store money as signed integer minor units (BIGINT) instead of floating-point or NUMERIC",
+            "tradeoff": "Requires explicit currency exponent formatting at the UI edge, but prevents rounding drift and keeps aggregations fast."
+          },
+          {
+            "decision": "Enforce balanced entries via a deferred PostgreSQL constraint trigger",
+            "tradeoff": "Slightly tighter coupling to Postgres, but guarantees no buggy script or API bug can write an unbalanced journal entry."
+          },
+          {
+            "decision": "Server-side cursor pagination instead of client-side full dataset load",
+            "tradeoff": "Disables instant browser Ctrl+F across all months, offset by dedicated indexed search and keyboard jump filters."
+          }
+        ],
+        "outcome": "Finance moved month-end close into one auditable system with zero unbalanced entries since launch and full visibility into unmatched bank lines."
+      }
+    },
+    {
+      "id": "dispatch-grid",
+      "code": "PRJ-02",
+      "name": "DispatchGrid",
+      "year": "2024",
+      "status": "Production",
+      "role": "Full-Stack Engineer",
+      "outcome": "Built a real-time field-routing console that keeps dispatchers and mobile technicians synchronized over unreliable cellular connections.",
+      "audienceOutcomes": {
+        "recruiter": "Designed and shipped a live job-dispatch workspace and offline-tolerant sync layer for a regional field-service operations team.",
+        "client": "Gave dispatchers live job visibility and stopped field technicians from losing job notes when working in low-signal areas.",
+        "developer": "Built an SSE event stream backed by PostgreSQL LISTEN/NOTIFY with optimistic client mutations and conflict-safe outbox replay."
+      },
+      "stack": ["Go", "TypeScript", "PostgreSQL", "SSE"],
+      "links": {
+        "live": null,
+        "repo": null
+      },
+      "caseStudy": {
+        "problem": "Dispatchers assigned technician routes over chat apps while field teams updated job status from basements and rural sites with intermittent connectivity. Duplicate dispatches and lost completion notes happened weekly.",
+        "erd": [
+          {
+            "table": "work_orders",
+            "fields": ["id (PK)", "status (ENUM)", "version (INT)", "scheduled_window"]
+          },
+          {
+            "table": "assignments",
+            "fields": ["id (PK)", "work_order_id (FK)", "tech_id (FK)", "assigned_at"]
+          },
+          {
+            "table": "sync_events",
+            "fields": ["seq (PK)", "entity_id", "payload (JSONB)", "created_at"]
+          }
+        ],
+        "architecture": [
+          "Technician PWA (IndexedDB Outbox) → Go Sync Endpoint (Optimistic Lock Check)",
+          "Go Service → PostgreSQL Write + Transactional Event Log",
+          "Event Log → Server-Sent Events (SSE) Fan-out → Dispatcher Console"
+        ],
+        "decisions": [
+          {
+            "decision": "Use Server-Sent Events (SSE) over WebSockets for dispatcher updates",
+            "tradeoff": "One-way stream only (mutations go over standard HTTP POST), which simplified auth, proxies, and automatic reconnects."
+          },
+          {
+            "decision": "Optimistic concurrency via monotonic version integers on work orders",
+            "tradeoff": "Rare simultaneous edits prompt a clear conflict diff instead of silent last-write-wins overwrites."
+          }
+        ],
+        "outcome": "Replaced ad-hoc chat coordination with a single live dispatch board that recovers cleanly after offline drops without losing field notes."
+      }
+    },
+    {
+      "id": "schema-doc",
+      "code": "PRJ-03",
+      "name": "SchemaDoc",
+      "year": "2024",
+      "status": "Open Source",
+      "role": "Creator & Maintainer",
+      "outcome": "Created a zero-dependency CLI and static viewer that turns PostgreSQL migration files into searchable, interactive ERD documentation.",
+      "audienceOutcomes": {
+        "recruiter": "Built and maintain an open-source developer tool that automatically keeps database documentation synchronized with SQL migrations in CI.",
+        "client": "Helps engineering teams onboard faster by turning raw database schemas into readable visual maps on every release.",
+        "developer": "Wrote a deterministic SQL DDL parser and static HTML graph generator that runs in CI without needing a live database connection."
+      },
+      "stack": ["Go", "SQL", "HTML/CSS/JS", "GitHub Actions"],
+      "links": {
+        "live": null,
+        "repo": null
+      },
+      "caseStudy": {
+        "problem": "Database diagrams in wikis drift out of date within weeks, while tools that introspect live databases require staging credentials in CI and fail on local branches.",
+        "erd": [
+          {
+            "table": "migration_files",
+            "fields": ["filename", "order_index", "sha256"]
+          },
+          {
+            "table": "parsed_tables",
+            "fields": ["name", "columns[]", "constraints[]"]
+          },
+          {
+            "table": "graph_edges",
+            "fields": ["from_table", "to_table", "fk_column", "on_delete"]
+          }
+        ],
+        "architecture": [
+          "SQL Migrations Directory → Deterministic DDL Parser (Go)",
+          "AST State Reducer → Normalized Schema JSON Artifact",
+          "Static Viewer Bundle → Interactive Searchable ERD & Diff View"
+        ],
+        "decisions": [
+          {
+            "decision": "Parse migration files statically instead of connecting to a live Postgres instance",
+            "tradeoff": "Does not evaluate dynamic PL/pgSQL DDL, but runs in milliseconds inside any CI pipeline with zero secrets."
+          },
+          {
+            "decision": "Emit a self-contained static HTML/JSON bundle",
+            "tradeoff": "No server-side search, but teams can host docs directly on GitHub Pages or S3 with zero maintenance."
+          }
+        ],
+        "outcome": "Adopted by internal product teams to auto-publish up-to-date schema maps on every merged migration pull request."
+      }
+    }
+  ],
+  "stackSchema": {
+    "description": "Select any layer to trace how technologies connect across my production stack.",
+    "nodes": [
+      {
+        "id": "ui",
+        "layer": "01 · INTERFACE",
+        "title": "Client & Design Systems",
+        "items": [
+          { "name": "HTML / Semantic DOM", "role": "Structure & A11y" },
+          { "name": "CSS / Design Tokens", "role": "Layout & Theming" },
+          { "name": "TypeScript / React", "role": "Interactive State" }
+        ],
+        "connectsTo": ["api", "quality"]
+      },
+      {
+        "id": "api",
+        "layer": "02 · APPLICATION",
+        "title": "Services & Contracts",
+        "items": [
+          { "name": "Go / Node.js", "role": "HTTP Services & Workers" },
+          { "name": "REST / OpenAPI", "role": "Typed Contracts" },
+          { "name": "SSE / Job Queues", "role": "Realtime & Async" }
+        ],
+        "connectsTo": ["data", "infra"]
+      },
+      {
+        "id": "data",
+        "layer": "03 · STORAGE",
+        "title": "Data & Persistence",
+        "items": [
+          { "name": "PostgreSQL", "role": "Primary Relational Store" },
+          { "name": "SQL Migrations", "role": "Schema Evolution" },
+          { "name": "Redis", "role": "Rate Limits & Ephemeral Cache" }
+        ],
+        "connectsTo": ["infra"]
+      },
+      {
+        "id": "infra",
+        "layer": "04 · DELIVERY",
+        "title": "Runtime & Operations",
+        "items": [
+          { "name": "Docker / Linux", "role": "Reproducible Builds" },
+          { "name": "GitHub Actions", "role": "CI / Automated Checks" },
+          { "name": "OpenTelemetry", "role": "Structured Logs & Traces" }
+        ],
+        "connectsTo": ["quality"]
+      },
+      {
+        "id": "quality",
+        "layer": "05 · VERIFICATION",
+        "title": "Testing & Guardrails",
+        "items": [
+          { "name": "Playwright", "role": "Critical Flow E2E" },
+          { "name": "Unit / Contract Tests", "role": "Domain Invariants" },
+          { "name": "WCAG AA Audits", "role": "Keyboard & Contrast" }
+        ],
+        "connectsTo": ["ui"]
+      }
+    ],
+    "edges": [
+      { "from": "ui", "to": "api", "label": "Typed JSON / SSE" },
+      { "from": "api", "to": "data", "label": "Parameterized SQL" },
+      { "from": "api", "to": "infra", "label": "Containers & Telemetry" },
+      { "from": "data", "to": "infra", "label": "Backups & Migrations" },
+      { "from": "infra", "to": "quality", "label": "CI & Telemetry Gates" },
+      { "from": "quality", "to": "ui", "label": "A11y & E2E Gates" }
+    ]
+  },
+  "experience": [
+    {
+      "version": "v2024.01",
+      "tag": "CURRENT",
+      "period": "Jan 2024 — Present",
+      "role": "Full-Stack System Developer",
+      "company": "Filipinas Multi-line",
+      "location": "Quezon City / On-Site",
+      "changes": [
+        { "type": "SHIPPED", "text": "Architected LedgerOps, an internal double-entry reconciliation platform replacing four legacy spreadsheets." },
+        { "type": "IMPROVED", "text": "Standardized frontend component tokens and keyboard navigation patterns across three internal operations apps." },
+        { "type": "CHANGED", "text": "Migrated ad-hoc cron scripts to transactional PostgreSQL job queues with explicit retry policies." }
+      ]
+    },
+    {
+      "version": "v2023.10",
+      "tag": "RELEASE",
+      "period": "Oct 2023 — Jan 2024",
+      "role": "Full-Stack Engineer",
+      "company": "Pandayan Bookshop",
+      "location": "Valenzuela City / Onsite",
+      "changes": [
+        { "type": "SHIPPED", "text": "Built the DispatchGrid live routing console and offline-tolerant IndexedDB sync outbox for field technicians." },
+        { "type": "IMPROVED", "text": "Introduced OpenAPI contract validation in CI, catching breaking payload changes before staging deploys." },
+        { "type": "FIXED", "text": "Resolved recurring N+1 reporting queries by adding composite indexes and cursor-based pagination." }
+      ]
+    },
+    {
+      "version": "v2023.01",
+      "tag": "RELEASE",
+      "period": "Jan 2023 — Apr 2023",
+      "role": "Frontend & Web Engineer",
+      "company": "Deped - School Division Office",
+      "location": "Valenzuela City / On-Site",
+      "changes": [
+        { "type": "SHIPPED", "text": "Delivered accessible client portals, multi-step onboarding flows, and custom CMS dashboards for B2B clients." },
+        { "type": "IMPROVED", "text": "Replaced heavy third-party UI kits with lean CSS custom-property systems to keep bundle sizes minimal." }
+      ]
+    }
+  ],
+  "ticketOptions": {
+    "types": ["Full-time role", "Freelance project", "Technical advisory"],
+    "budgets": ["Not applicable (Full-time)", "Under $5k", "$5k – $15k", "$15k+", "To be scoped"],
+    "timelines": ["Immediate", "Within 30 days", "Next quarter", "Flexible"]
+  }
+}
