@@ -1,5 +1,5 @@
 import { state, setState, shortcutLabel } from "./store.js";
-import { esc } from "./render-default.js";
+import { esc, isValidExternalUrl, copyWithFeedback } from "./render-default.js";
 import { openPalette, showToast } from "./render-palette.js";
 
 const NAV_ITEMS = [
@@ -215,7 +215,8 @@ function renderInspectorHtml(selected) {
             href="#case-study/${esc(selected.id)}"
             data-open-case-study="${esc(selected.id)}"
           >Open Case Study</a>
-          ${selected.links?.repo ? `<a class="btn" href="${esc(selected.links.repo)}" target="_blank" rel="noopener noreferrer">Repo &nearr;</a>` : ""}
+          ${isValidExternalUrl(selected.links?.live) ? `<a class="btn" href="${esc(selected.links.live)}" target="_blank" rel="noopener noreferrer">Live &nearr;</a>` : ""}
+          ${isValidExternalUrl(selected.links?.repo) ? `<a class="btn" href="${esc(selected.links.repo)}" target="_blank" rel="noopener noreferrer">Repo &nearr;</a>` : ""}
         </div>
       </div>
     </aside>
@@ -381,8 +382,17 @@ function renderContactTab(data) {
           ${esc(profile.availability.detail)}. Use the request ticket in the default view or reach out directly below.
         </p>
         <ul class="channel-list">
-          <li class="channel-item">
-            <span class="channel-label">Email</span>
+          <li class="channel-item is-stacked">
+            <div class="channel-item-top">
+              <span class="channel-label">Email</span>
+              <button
+                type="button"
+                class="btn copy-inline-btn"
+                id="sys-copy-email"
+                data-copy-default="Copy"
+                aria-label="Copy email address"
+              ><span class="copy-btn-label">Copy</span></button>
+            </div>
             <a class="channel-link" href="mailto:${esc(profile.contact.email)}">${esc(profile.contact.email)}</a>
           </li>
           <li class="channel-item">
@@ -505,6 +515,14 @@ function renderActiveTabBody(data) {
     });
   });
 
+  bodyMount.querySelector("#sys-copy-email")?.addEventListener("click", (e) => {
+    copyWithFeedback(
+      e.currentTarget,
+      data.profile.contact.email,
+      `Copied ${data.profile.contact.email}`
+    );
+  });
+
   if (activeTab === "projects") {
     const searchInput = bodyMount.querySelector("#sys-proj-search");
     searchInput?.addEventListener("input", (e) => {
@@ -559,7 +577,15 @@ export function renderSystemShell(data) {
 
     if (tagEl) tagEl.textContent = `CONSOLE // ${state.audience.toUpperCase()}`;
     if (themeBtn) themeBtn.textContent = `Theme: ${state.theme === "dark" ? "Dark" : "Light"}`;
-    if (mobileThemeBtn) mobileThemeBtn.textContent = state.theme === "dark" ? "Light" : "Dark";
+    if (mobileThemeBtn) {
+      const label = state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      mobileThemeBtn.setAttribute("aria-label", label);
+      mobileThemeBtn.title = label;
+      mobileThemeBtn.innerHTML =
+        state.theme === "dark"
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
+          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`;
+    }
     if (audSelect) audSelect.value = state.audience;
     renderActiveTabBody(data);
     return;
@@ -614,8 +640,7 @@ export function renderSystemShell(data) {
       <div class="sys-main" id="sys-main-content">
         <header class="sys-topbar">
           <div class="sys-breadcrumb">
-            <span>SYSTEM</span>
-            <span>/</span>
+            <span class="sys-crumb-root">SYSTEM /</span>
             <strong id="sys-crumb-label">OVERVIEW</strong>
           </div>
           <div class="sys-topbar-right">
@@ -627,8 +652,19 @@ export function renderSystemShell(data) {
                 )
                 .join("")}
             </select>
-            <button type="button" class="btn sys-mobile-only" id="sys-mobile-theme-btn" aria-label="Toggle color theme">
-              ${state.theme === "dark" ? "Light" : "Dark"}
+            <a class="btn sys-mobile-only" href="${esc(data.profile.resumeUrl)}" target="_blank" rel="noopener noreferrer">Resume</a>
+            <button type="button" class="btn sys-mobile-only" id="sys-mobile-palette-btn" aria-label="Open command palette">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </button>
+            <button type="button" class="btn sys-mobile-only" id="sys-mobile-theme-btn" aria-label="${state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}" title="${state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}">
+              ${
+                state.theme === "dark"
+                  ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
+                  : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`
+              }
             </button>
             <button type="button" class="btn sys-mobile-only" data-exit-system>Exit</button>
           </div>
@@ -666,7 +702,9 @@ export function renderSystemShell(data) {
     });
   });
 
-  mount.querySelector("#sys-palette-btn")?.addEventListener("click", openPalette);
+  const handleOpenPalette = () => openPalette({ instant: false });
+  mount.querySelector("#sys-palette-btn")?.addEventListener("click", handleOpenPalette);
+  mount.querySelector("#sys-mobile-palette-btn")?.addEventListener("click", handleOpenPalette);
 
   const toggleTheme = () => {
     setState({ theme: state.theme === "dark" ? "light" : "dark" });

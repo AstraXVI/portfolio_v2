@@ -29,6 +29,7 @@ export const state = {
   paletteOpen: false,
   activeCaseStudyId: null,
   selectedSchemaNode: null,
+  selectedSchemaEdge: null,
 };
 
 export function setState(patch) {

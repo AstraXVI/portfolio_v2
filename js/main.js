@@ -63,7 +63,10 @@ async function init() {
     if ("mode" in patch && nextState.data) {
       renderSystemShell(nextState.data);
     }
-    if ("selectedSchemaNode" in patch && nextState.data) {
+    if (
+      ("selectedSchemaNode" in patch || "selectedSchemaEdge" in patch) &&
+      nextState.data
+    ) {
       updateStackSchemaSelection(nextState.data);
     }
     if ("activeCaseStudyId" in patch && nextState.data) {

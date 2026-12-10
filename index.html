@@ -7,6 +7,18 @@
   <meta name="theme-color" id="meta-theme-color" content="#f4f6f8">
   <title>Jhon Paolo Gaita — Full-Stack Systems Developer</title>
   <meta name="description" content="Developer portfolio of Jhon Paolo Gaita — Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
+  <link rel="canonical" href="https://astraxvi.github.io/portfolio/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2311161d'/%3E%3Crect x='23' y='5' width='4' height='4' rx='1' fill='%23b83220'/%3E%3Ctext x='6' y='22' fill='%23eaf0f6' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='14' font-weight='600' letter-spacing='-0.5'%3EJG%3C/text%3E%3C/svg%3E">
+
+  <!-- Open Graph & Social Sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jhon Paolo Gaita">
+  <meta property="og:title" content="Jhon Paolo Gaita — Full-Stack Systems Developer">
+  <meta property="og:description" content="Simple by default, system-deep on demand. Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
+  <meta property="og:url" content="https://astraxvi.github.io/portfolio/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Jhon Paolo Gaita — Full-Stack Systems Developer">
+  <meta name="twitter:description" content="Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
 
   <!-- Prevent theme flash before first paint -->
   <script>
@@ -46,6 +58,12 @@
         </span>
       </div>
 
+      <nav class="topbar-nav" id="topbar-nav" aria-label="Page sections">
+        <a class="topbar-nav-link" href="#projects" data-section-link="projects">Projects</a>
+        <a class="topbar-nav-link" href="#stack" data-section-link="stack">Stack</a>
+        <a class="topbar-nav-link" href="#experience" data-section-link="experience">Experience</a>
+      </nav>
+
       <div class="topbar-actions" id="topbar-actions">
         <div id="topbar-controls-slot"></div>
 
@@ -83,6 +101,7 @@
 
     <!-- Mobile slide-down menu panel (replaces crowded mobile controls) -->
     <div class="mobile-nav-panel" id="mobile-nav-panel" hidden></div>
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
   </header>
 
   <!-- Default Scroll Page -->
@@ -117,8 +136,14 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span id="footer-identity">Jhon Paolo Gaita · Full-Stack Systems Developer</span>
-      <span>Content driven by <code>data/portfolio.json</code></span>
+      <div class="footer-left">
+        <span id="footer-identity">Jhon Paolo Gaita · Full-Stack Systems Developer</span>
+        <span class="footer-clock mono" id="footer-clock" aria-label="Local time in Manila"></span>
+      </div>
+      <div class="footer-right">
+        <span class="footer-shortcut kbd-pointer-only" id="footer-shortcut"></span>
+        <a class="footer-top-link" href="#top">Back to top &uarr;</a>
+      </div>
     </div>
   </footer>
 

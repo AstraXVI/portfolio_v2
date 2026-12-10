@@ -194,3 +194,87 @@ a {
     transition: opacity 150ms ease !important;
   }
 }
+
+/* ==========================================================================
+   Print Stylesheet — Crisp Executive Summary for Recruiters Saving to PDF
+   ========================================================================== */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  :root,
+  [data-theme="dark"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-subtle: #f5f7f9;
+    --border: #cfd7e0;
+    --border-strong: #9aa7b5;
+    --text: #11161d;
+    --text-muted: #4b5563;
+    --accent: #9a2819;
+    --accent-subtle: #fbece9;
+    --status-open: #16653e;
+    --status-open-bg: #e5f4ec;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #11161d !important;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  .skip-link,
+  .topbar-nav,
+  .topbar-actions,
+  .scroll-progress,
+  .mobile-nav-panel,
+  .footer-right,
+  .hero-ctas,
+  .project-actions,
+  .schema-toolbar,
+  .ticket-card,
+  .copy-inline-btn,
+  #overlays-mount,
+  #app-toast,
+  .sys-sidebar,
+  .sys-bottom-nav,
+  .sys-topbar-right {
+    display: none !important;
+  }
+
+  .topbar {
+    position: static;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: 1px solid #cfd7e0;
+  }
+
+  .hero,
+  .section {
+    padding-block: 16pt !important;
+  }
+
+  .project-row,
+  .schema-node,
+  .changelog-entry,
+  .contact-aside {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .contact-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .channel-link::after {
+    content: "";
+  }
+
+  .site-footer {
+    border-top: 1px solid #cfd7e0;
+    padding-block: 10pt;
+  }
+}
