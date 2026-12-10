@@ -31,6 +31,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Fixed ambient Drifting Syntax canvas behind page content */
+.syntax-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  display: block;
+}
+
 /* Themed browser surfaces (selection, scrollbars, typographic wrap) */
 ::selection {
   background: var(--accent);
@@ -225,6 +236,7 @@ a {
     line-height: 1.45;
   }
 
+  .syntax-canvas,
   .skip-link,
   .topbar-nav,
   .topbar-actions,

@@ -17,6 +17,7 @@ import {
   renderCaseStudyDrawer,
   bindCaseStudyTriggers,
 } from "./render-case-study.js";
+import { initDriftingSyntax } from "./drifting-syntax.js";
 
 async function loadPortfolioData() {
   const response = await fetch("data/portfolio.json");
@@ -36,11 +37,13 @@ function bindGlobalControls() {
 }
 
 async function init() {
+  const driftingSyntax = initDriftingSyntax(state.theme);
   bindGlobalControls();
   const syncCaseStudyHash = bindCaseStudyTriggers();
 
   subscribe((nextState, patch) => {
     if ("theme" in patch) {
+      driftingSyntax.setTheme(nextState.theme);
       syncThemeIcon();
       if (nextState.data) {
         renderTopbarControls(nextState.data);

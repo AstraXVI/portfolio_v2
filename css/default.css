@@ -252,8 +252,8 @@
   border-bottom: 1px solid var(--border);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--surface) 58%, var(--bg)) 0%,
-    var(--bg) 100%
+    color-mix(in srgb, var(--surface) 42%, transparent) 0%,
+    transparent 100%
   );
 }
 
