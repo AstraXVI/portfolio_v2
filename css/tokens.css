@@ -1,43 +1,46 @@
 /* ==========================================================================
-   Design Tokens — Swiss Architectural Spec / Blueprint Slate
-   WCAG AA+ verified across Light (cool architectural white) & Dark (slate)
+   Design Tokens — Calm Neutral Ramp + Single Cobalt Accent
+   WCAG AA+ verified across Light and Dark themes
    ========================================================================== */
 
 :root {
-  /* Palette: Light Mode (Default — deliberate cool architectural slate) */
-  --bg: #f4f6f8;
+  /* Light Theme (Default) */
+  --bg: #fafafa;
   --surface: #ffffff;
-  --surface-subtle: #e9edf2;
-  --border: #d4dce4;
-  --border-strong: #a7b4c2;
+  --surface-subtle: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #c4c4cc;
 
-  --text: #11161d;
-  --text-muted: #4b5563;
+  --text: #18181b;
+  --text-secondary: #3f3f46;
+  --text-muted: #52525b;
 
-  --accent: #b83220;
-  --accent-hover: #9a2819;
-  --accent-subtle: #fbece9;
+  /* Single Accent */
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-subtle: #eff6ff;
   --accent-ink: #ffffff;
 
-  --status-open: #16653e;
-  --status-open-bg: #e5f4ec;
+  /* Semantic Status (Availability dot & Result callout only) */
+  --status-open: #15803d;
+  --status-open-bg: #f0fdf4;
 
-  --focus-ring: #b83220;
+  --focus-ring: #1d4ed8;
 
-  /* Typography */
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  /* Typography — 2 families only */
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Type Scale */
-  --text-display: clamp(2.125rem, 4.4vw, 3.375rem);
-  --text-h2: clamp(1.5rem, 2.5vw, 2rem);
+  --text-hero: clamp(2rem, 4.2vw, 2.75rem);
+  --text-h2: clamp(1.375rem, 2.4vw, 1.75rem);
   --text-h3: 1.125rem;
+  --text-lead: 1.0625rem;
   --text-body: 1rem;
   --text-sm: 0.875rem;
   --text-xs: 0.75rem;
 
-  /* Spacing (4px base) */
+  /* Spacing (4px base grid) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -49,33 +52,22 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --space-20: 5rem;
-  --space-24: 6rem;
 
   /* Layout */
-  --container-max: 1040px;
-  --container-pad: clamp(1rem, 4vw, 2.5rem);
-  --topbar-h: 58px;
+  --container-max: 880px;
+  --container-pad: clamp(1.25rem, 4vw, 2rem);
+  --topbar-h: 60px;
   --sidebar-w: 240px;
 
-  /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  /* Nested Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 
-  /* Motion — Emil Kowalski strong custom curves & asymmetric timing */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-
-  --dur-press: 120ms;
+  /* Calm Motion — One curve, two durations */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 150ms;
-  --dur-palette-in: 140ms;
-  --dur-palette-out: 100ms;
-  --dur-drawer-in: 340ms;
-  --dur-drawer-out: 220ms;
-  --dur-tab: 250ms;
-  --dur-toast: 320ms;
-  --dur-panel: 200ms;
-  --dur-mode: 220ms;
+  --dur-panel: 220ms;
 
   /* Z-index layers */
   --z-topbar: 40;
@@ -84,22 +76,23 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0f1216;
-  --surface: #161b22;
-  --surface-subtle: #1f2630;
-  --border: #2a3340;
-  --border-strong: #414f63;
+  --bg: #111315;
+  --surface: #181b1f;
+  --surface-subtle: #20242a;
+  --border: #2c313a;
+  --border-strong: #434b57;
 
-  --text: #eaf0f6;
-  --text-muted: #93a1b2;
+  --text: #f4f4f5;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
 
-  --accent: #f06a56;
-  --accent-hover: #f58473;
-  --accent-subtle: #2c1a18;
-  --accent-ink: #0f1216;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-subtle: #17253a;
+  --accent-ink: #0f172a;
 
-  --status-open: #3ec283;
-  --status-open-bg: #132a20;
+  --status-open: #4ade80;
+  --status-open-bg: #12261c;
 
-  --focus-ring: #f06a56;
+  --focus-ring: #60a5fa;
 }

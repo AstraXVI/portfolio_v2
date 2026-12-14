@@ -4,21 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" id="meta-theme-color" content="#f4f6f8">
-  <title>Jhon Paolo Gaita — Full-Stack Systems Developer</title>
-  <meta name="description" content="Developer portfolio of Jhon Paolo Gaita — Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
-  <link rel="canonical" href="https://astraxvi.github.io/portfolio/">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2311161d'/%3E%3Crect x='23' y='5' width='4' height='4' rx='1' fill='%23b83220'/%3E%3Ctext x='6' y='22' fill='%23eaf0f6' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='14' font-weight='600' letter-spacing='-0.5'%3EJG%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" id="meta-theme-color" content="#fafafa">
+  <title>Jhon Paolo Gaita — Full-Stack Web Developer</title>
+  <meta name="description" content="Jhon Paolo Gaita is a Full-Stack Web Developer in Manila, Philippines building internal web applications and business websites that help company teams work faster.">
+  <link rel="canonical" href="https://astraxvi.github.io/portfolio_v2/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Ccircle cx='25' cy='7' r='2.5' fill='%2360a5fa'/%3E%3Ctext x='6' y='21.5' fill='%23fafafa' font-family='ui-sans-serif,system-ui,sans-serif' font-size='13' font-weight='600'%3EJG%3C/text%3E%3C/svg%3E">
 
   <!-- Open Graph & Social Sharing -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Jhon Paolo Gaita">
-  <meta property="og:title" content="Jhon Paolo Gaita — Full-Stack Systems Developer">
-  <meta property="og:description" content="Simple by default, system-deep on demand. Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
-  <meta property="og:url" content="https://astraxvi.github.io/portfolio/">
+  <meta property="og:title" content="Jhon Paolo Gaita — Full-Stack Web Developer">
+  <meta property="og:description" content="Full-Stack Web Developer building internal web applications and business websites that help teams replace manual spreadsheets and get daily work done faster.">
+  <meta property="og:url" content="https://astraxvi.github.io/portfolio_v2/">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Jhon Paolo Gaita — Full-Stack Systems Developer">
-  <meta name="twitter:description" content="Full-Stack Systems Developer building reliable web systems, internal tools, and data-heavy interfaces.">
+  <meta name="twitter:title" content="Jhon Paolo Gaita — Full-Stack Web Developer">
+  <meta name="twitter:description" content="Full-Stack Web Developer in Manila, Philippines. View selected projects, work experience, resume, and contact links.">
 
   <!-- Prevent theme flash before first paint -->
   <script>
@@ -29,14 +29,14 @@
         var theme = saved || (prefersDark ? "dark" : "light");
         document.documentElement.setAttribute("data-theme", theme);
         var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#0f1216" : "#f4f6f8");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#111315" : "#fafafa");
       } catch (e) {}
     })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
@@ -45,47 +45,36 @@
   <link rel="stylesheet" href="css/system.css">
 </head>
 <body>
-  <canvas id="syntax-canvas" class="syntax-canvas" aria-hidden="true"></canvas>
+  <canvas id="syntax-canvas" class="syntax-canvas" aria-hidden="true" hidden></canvas>
   <a class="skip-link" id="skip-link" href="#main-content">Skip to content</a>
 
-  <!-- 1. Sticky Top Bar -->
+  <!-- Sticky Top Bar -->
   <header class="topbar" id="topbar">
     <div class="container topbar-inner">
-      <div class="topbar-left">
-        <a href="#top" class="brand-link" id="brand-name">Jhon Paolo Gaita</a>
-        <span class="status-pill" id="availability-pill" title="Availability status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span class="status-text" id="availability-text">Open to work</span>
-        </span>
-      </div>
+      <a href="#top" class="brand-link" id="brand-name">Jhon Paolo Gaita</a>
 
-      <nav class="topbar-nav" id="topbar-nav" aria-label="Page sections">
-        <a class="topbar-nav-link" href="#projects" data-section-link="projects">Projects</a>
-        <a class="topbar-nav-link" href="#stack" data-section-link="stack">Stack</a>
-        <a class="topbar-nav-link" href="#experience" data-section-link="experience">Experience</a>
-      </nav>
-
-      <div class="topbar-actions" id="topbar-actions">
-        <div id="topbar-controls-slot"></div>
+      <div class="topbar-right">
+        <nav class="topbar-nav" id="topbar-nav" aria-label="Primary">
+          <a class="topbar-nav-link" href="#projects" data-section-link="projects">Projects</a>
+          <a class="topbar-nav-link" href="#stack" data-section-link="stack" id="nav-stack-link" hidden>Stack</a>
+          <a class="topbar-nav-link" href="#experience" data-section-link="experience">Experience</a>
+          <a class="topbar-nav-link" href="#contact" data-section-link="contact">Contact</a>
+        </nav>
 
         <button
           type="button"
           class="btn btn-ghost icon-btn topbar-desktop-only"
           id="theme-toggle"
           aria-label="Switch color theme"
-          title="Switch light/dark theme"
         >
-          <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
-          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
           </svg>
         </button>
-
-        <a class="btn" id="resume-link" href="assets/resume.pdf" target="_blank" rel="noopener noreferrer">Resume</a>
-        <a class="btn topbar-desktop-only" href="#contact">Contact</a>
 
         <button
           type="button"
@@ -93,43 +82,45 @@
           id="mobile-menu-btn"
           aria-expanded="false"
           aria-controls="mobile-nav-panel"
-          aria-label="Open navigation and view options"
+          aria-label="Open navigation menu"
         >
           Menu
         </button>
       </div>
     </div>
 
-    <!-- Mobile slide-down menu panel (replaces crowded mobile controls) -->
+    <!-- Developer View Toolbar (hidden by default; unlocked via footer link) -->
+    <div class="dev-toolbar" id="dev-toolbar-slot" hidden></div>
+
+    <!-- Mobile slide-down menu -->
     <div class="mobile-nav-panel" id="mobile-nav-panel" hidden></div>
-    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
   </header>
 
-  <!-- Default Scroll Page -->
+  <!-- Recruiter-First Default Page -->
   <main id="main-content">
     <div id="top"></div>
 
-    <!-- 2. Hero -->
+    <!-- 1. Hero & Proof Strip -->
     <section class="hero" aria-labelledby="hero-heading">
       <div class="container" id="hero-mount"></div>
     </section>
 
-    <!-- 3. Top 3 Projects -->
+    <!-- 2. Selected Projects (max 3 outcome-led cards) -->
     <section class="section" id="projects" aria-labelledby="projects-heading">
       <div class="container" id="projects-mount"></div>
     </section>
 
-    <!-- 4. Stack (Relationship / Schema Map) -->
-    <section class="section" id="stack" aria-labelledby="stack-heading">
+    <!-- Optional Developer View: Interactive Stack Map (hidden by default) -->
+    <section class="section" id="stack" aria-labelledby="stack-heading" hidden>
       <div class="container" id="stack-mount"></div>
     </section>
 
-    <!-- 5. Experience (Changelog) -->
+    <!-- 3. Experience Timeline -->
     <section class="section" id="experience" aria-labelledby="experience-heading">
       <div class="container" id="experience-mount"></div>
     </section>
 
-    <!-- 6. Contact ("New Request" Ticket) -->
+    <!-- 4. Contact -->
     <section class="section" id="contact" aria-labelledby="contact-heading">
       <div class="container" id="contact-mount"></div>
     </section>
@@ -137,16 +128,17 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-left">
-        <span id="footer-identity">Jhon Paolo Gaita · Full-Stack Systems Developer</span>
-        <span class="footer-clock mono" id="footer-clock" aria-label="Local time in Manila"></span>
-      </div>
-      <div class="footer-right">
-        <span class="footer-shortcut kbd-pointer-only" id="footer-shortcut"></span>
-        <a class="footer-top-link" href="#top">Back to top &uarr;</a>
+      <span id="footer-identity">Jhon Paolo Gaita · Manila, Philippines</span>
+      <div class="footer-links">
+        <button type="button" class="footer-quiet-link" id="dev-view-toggle">Developer view</button>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a class="footer-quiet-link" href="#top">Back to top</a>
       </div>
     </div>
   </footer>
+
+  <!-- Live status region for screen readers (clipboard copy, mode changes) -->
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
 
   <!-- Mount points for System Shell & Overlays -->
   <div id="system-shell-mount" hidden></div>

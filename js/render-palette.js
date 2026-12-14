@@ -2,6 +2,7 @@ import {
   state,
   setState,
   shortcutLabel,
+  announceStatus,
   syncBackgroundInert,
   handleDialogFocusTrap,
 } from "./store.js";
@@ -13,62 +14,7 @@ let selectedIndex = 0;
 let lastFocusedEl = null;
 let mobileMenuOpen = false;
 let mobileMenuCloseTimer = null;
-
-// Sonner-inspired toast timer state (pauses on hover & when browser tab is hidden)
-let toastTimer = null;
-let toastRemaining = 0;
-let toastStartedAt = 0;
-let toastHovered = false;
-let toastVisibilityBound = false;
-
-function scheduleToastHide() {
-  clearTimeout(toastTimer);
-  if (toastHovered || document.hidden || toastRemaining <= 0) return;
-  toastStartedAt = Date.now();
-  toastTimer = setTimeout(() => {
-    const toast = document.getElementById("app-toast");
-    toast?.classList.remove("is-visible");
-    toastRemaining = 0;
-  }, toastRemaining);
-}
-
-function pauseToastHide() {
-  if (!toastTimer) return;
-  clearTimeout(toastTimer);
-  toastTimer = null;
-  toastRemaining = Math.max(0, toastRemaining - (Date.now() - toastStartedAt));
-}
-
-export function showToast(message, duration = 2400) {
-  let toast = document.getElementById("app-toast");
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.id = "app-toast";
-    toast.className = "toast";
-    toast.setAttribute("role", "status");
-    toast.setAttribute("aria-live", "polite");
-    toast.addEventListener("mouseenter", () => {
-      toastHovered = true;
-      pauseToastHide();
-    });
-    toast.addEventListener("mouseleave", () => {
-      toastHovered = false;
-      scheduleToastHide();
-    });
-    document.body.appendChild(toast);
-  }
-  if (!toastVisibilityBound) {
-    toastVisibilityBound = true;
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) pauseToastHide();
-      else scheduleToastHide();
-    });
-  }
-  toast.textContent = message;
-  toast.classList.add("is-visible");
-  toastRemaining = duration;
-  scheduleToastHide();
-}
+let resizeBound = false;
 
 export function closeMobileMenu() {
   if (!mobileMenuOpen) return;
@@ -84,12 +30,12 @@ export function closeMobileMenu() {
     clearTimeout(mobileMenuCloseTimer);
     mobileMenuCloseTimer = setTimeout(() => {
       if (!mobileMenuOpen) panel.hidden = true;
-    }, 140);
+    }, 150);
   }
 }
 
 /**
- * Updates Emil's clip-path active tab indicator smoothly without rebuilding DOM.
+ * Updates the active segment highlight inside the Developer toolbar without rebuilding DOM.
  */
 export function syncAudienceSwitch(data, instant = false) {
   const switchEl = document.getElementById("audience-switch");
@@ -108,89 +54,105 @@ export function syncAudienceSwitch(data, instant = false) {
       const left = Math.max(0, activeBtn.offsetLeft - 2);
       const right = Math.max(0, totalW - (left + activeBtn.offsetWidth));
       overlayEl.classList.toggle("is-instant", instant);
-      overlayEl.style.clipPath = `inset(0 ${right}px 0 ${left}px round 3px)`;
+      overlayEl.style.clipPath = `inset(0 ${right}px 0 ${left}px round 4px)`;
       if (instant) {
         requestAnimationFrame(() => overlayEl.classList.remove("is-instant"));
       }
     }
   }
 
-  const tabletSelect = document.getElementById("audience-select-tablet");
-  if (tabletSelect) tabletSelect.value = state.audience;
-
-  renderMobileNavPanel(data);
+  const compactSelect = document.getElementById("audience-select-compact");
+  if (compactSelect) compactSelect.value = state.audience;
 }
 
 /**
- * Renders desktop Top Bar controls + responsive Mobile Menu Panel once,
- * then updates clip-path indicator in place for interruptible tab glides.
+ * Renders the Developer View toolbar (hidden in the default recruiter-first view).
+ * Holds the demoted advanced features: Audience toggle, Explore as system, Command Palette.
  */
-export function renderTopbarControls(data) {
-  const slot = document.getElementById("topbar-controls-slot");
+export function renderDevToolbar(data) {
+  const slot = document.getElementById("dev-toolbar-slot");
   if (!slot || !data?.audiences) return;
+
+  if (!state.devView) {
+    slot.hidden = true;
+    slot.innerHTML = "";
+    renderMobileNavPanel(data);
+    return;
+  }
+
+  slot.hidden = false;
 
   if (slot.querySelector("#audience-switch")) {
     syncAudienceSwitch(data, false);
+    renderMobileNavPanel(data);
     return;
   }
 
   const audienceKeys = Object.keys(data.audiences);
 
-  slot.className = "topbar-controls";
   slot.innerHTML = `
-    <div class="audience-switch" id="audience-switch" role="group" aria-label="View tailored for audience">
-      ${audienceKeys
-        .map((key) => {
-          const item = data.audiences[key];
-          const active = state.audience === key;
-          return `
-            <button
-              type="button"
-              class="audience-btn"
-              data-audience="${esc(key)}"
-              aria-pressed="${active ? "true" : "false"}"
-            >${esc(item.label)}</button>
-          `;
-        })
-        .join("")}
-      <div class="audience-active-overlay is-instant" id="audience-active-overlay" aria-hidden="true">
-        ${audienceKeys
-          .map((key) => `<span class="audience-active-label">${esc(data.audiences[key].label)}</span>`)
-          .join("")}
+    <div class="container dev-toolbar-inner">
+      <span class="dev-toolbar-tag">Developer view</span>
+
+      <div class="dev-toolbar-controls">
+        <div class="audience-switch" id="audience-switch" role="group" aria-label="Audience perspective">
+          ${audienceKeys
+            .map((key) => {
+              const item = data.audiences[key];
+              const active = state.audience === key;
+              return `
+                <button
+                  type="button"
+                  class="audience-btn"
+                  data-audience="${esc(key)}"
+                  aria-pressed="${active ? "true" : "false"}"
+                >${esc(item.label)}</button>
+              `;
+            })
+            .join("")}
+          <div class="audience-active-overlay is-instant" id="audience-active-overlay" aria-hidden="true">
+            ${audienceKeys
+              .map((key) => `<span class="audience-active-label">${esc(data.audiences[key].label)}</span>`)
+              .join("")}
+          </div>
+        </div>
+
+        <div class="audience-select-wrap">
+          <label class="sr-only" for="audience-select-compact">Audience view</label>
+          <select class="audience-select" id="audience-select-compact" aria-label="Audience view">
+            ${audienceKeys
+              .map((key) => {
+                const item = data.audiences[key];
+                return `<option value="${esc(key)}" ${state.audience === key ? "selected" : ""}>${esc(item.label)}</option>`;
+              })
+              .join("")}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="btn dev-tool-btn"
+          id="enter-system-btn"
+        >Explore as system</button>
+
+        <button
+          type="button"
+          class="btn dev-tool-btn"
+          id="open-palette-btn"
+          aria-label="Open command palette (${shortcutLabel})"
+          aria-haspopup="dialog"
+        >
+          <span>Commands</span>
+          <kbd class="kbd kbd-pointer-only">${shortcutLabel}</kbd>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-ghost dev-tool-btn"
+          id="exit-dev-view-btn"
+        >Exit</button>
       </div>
     </div>
-
-    <div class="audience-select-wrap">
-      <label class="sr-only" for="audience-select-tablet">Audience view</label>
-      <select class="audience-select" id="audience-select-tablet" aria-label="Audience view">
-        ${audienceKeys
-          .map((key) => {
-            const item = data.audiences[key];
-            return `<option value="${esc(key)}" ${state.audience === key ? "selected" : ""}>${esc(item.label)}</option>`;
-          })
-          .join("")}
-      </select>
-    </div>
-
-    <button
-      type="button"
-      class="btn palette-trigger"
-      id="enter-system-btn"
-      title="Explore portfolio as an admin system console"
-    >
-      <span>System</span>
-    </button>
-
-    <button
-      type="button"
-      class="btn palette-trigger"
-      id="open-palette-btn"
-      aria-label="Open command palette (${shortcutLabel})"
-      aria-haspopup="dialog"
-    >
-      <span class="palette-trigger-label">Jump</span>
-      <kbd class="kbd">${shortcutLabel}</kbd>
-    </button>
   `;
 
   slot.querySelectorAll("[data-audience]").forEach((btn) => {
@@ -198,112 +160,79 @@ export function renderTopbarControls(data) {
       const next = btn.getAttribute("data-audience");
       if (next && next !== state.audience) {
         setState({ audience: next });
-        showToast(`Tailored for ${data.audiences[next].label}`);
+        announceStatus(`Switched to ${data.audiences[next].label} perspective`);
       }
     });
   });
 
-  slot.querySelector("#audience-select-tablet")?.addEventListener("change", (e) => {
+  slot.querySelector("#audience-select-compact")?.addEventListener("change", (e) => {
     const next = e.target.value;
     if (next && next !== state.audience) {
       setState({ audience: next });
-      showToast(`Tailored for ${data.audiences[next].label}`);
+      announceStatus(`Switched to ${data.audiences[next].label} perspective`);
     }
   });
 
   slot.querySelector("#enter-system-btn")?.addEventListener("click", () => {
     closeMobileMenu();
     setState({ mode: "system" });
-    showToast("Switched to System Console");
+    announceStatus("Switched to System Console");
   });
 
   slot.querySelector("#open-palette-btn")?.addEventListener("click", () => {
     openPalette({ instant: false });
   });
 
+  slot.querySelector("#exit-dev-view-btn")?.addEventListener("click", () => {
+    setState({
+      devView: false,
+      mode: "default",
+      audience: "recruiter",
+      selectedSchemaNode: null,
+      selectedSchemaEdge: null,
+    });
+    announceStatus("Returned to standard view");
+  });
+
   renderMobileNavPanel(data);
   requestAnimationFrame(() => syncAudienceSwitch(data, true));
   document.fonts?.ready?.then(() => syncAudienceSwitch(data, true));
-  window.addEventListener("resize", () => syncAudienceSwitch(data, true));
+
+  if (!resizeBound) {
+    resizeBound = true;
+    window.addEventListener("resize", () => {
+      if (state.devView) syncAudienceSwitch(state.data, true);
+    });
+  }
 }
 
-function renderMobileNavPanel(data) {
+/**
+ * Simple mobile navigation drawer (no audience/mode clutter in default view).
+ */
+export function renderMobileNavPanel(data) {
   const panel = document.getElementById("mobile-nav-panel");
   if (!panel || !data) return;
 
-  const audienceKeys = Object.keys(data.audiences || {});
-
   panel.innerHTML = `
-    <div class="mobile-nav-group">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <span class="mobile-nav-label">Status</span>
-        <span class="status-pill" style="padding:3px 10px">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span>${esc(data.profile.availability.status)}</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Jump to section</span>
-      <div class="mobile-nav-links">
-        <a class="btn" href="#projects" data-mobile-close>Projects</a>
-        <a class="btn" href="#stack" data-mobile-close>Stack Schema</a>
-        <a class="btn" href="#experience" data-mobile-close>Experience</a>
-        <a class="btn" href="#contact" data-mobile-close>Contact</a>
-      </div>
-    </div>
-
-    <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Audience perspective</span>
-      <div class="mobile-nav-row" role="group" aria-label="Audience perspective">
-        ${audienceKeys
-          .map((key) => {
-            const item = data.audiences[key];
-            const active = state.audience === key;
-            return `
-              <button
-                type="button"
-                class="btn ${active ? "btn-primary" : ""}"
-                data-mobile-audience="${esc(key)}"
-                aria-pressed="${active ? "true" : "false"}"
-              >${esc(item.label)}</button>
-            `;
-          })
-          .join("")}
-      </div>
-    </div>
-
-    <div class="mobile-nav-group">
-      <span class="mobile-nav-label">Workspace &amp; display</span>
-      <div class="mobile-nav-row">
-        <button type="button" class="btn" id="mobile-enter-system">Explore as System</button>
-        <button type="button" class="btn" id="mobile-toggle-theme">
-          Theme: ${state.theme === "dark" ? "Dark" : "Light"}
-        </button>
-      </div>
-    </div>
+    <nav class="mobile-nav-list" aria-label="Mobile navigation">
+      <a class="mobile-nav-link" href="#projects" data-mobile-close>Projects</a>
+      ${state.devView ? `<a class="mobile-nav-link" href="#stack" data-mobile-close>Stack Map</a>` : ""}
+      <a class="mobile-nav-link" href="#experience" data-mobile-close>Experience</a>
+      <a class="mobile-nav-link" href="#contact" data-mobile-close>Contact</a>
+      <a
+        class="btn btn-primary mobile-nav-cta"
+        href="${esc(data.profile.resumeUrl)}"
+        download="${esc(data.profile.resumeFilename)}"
+        data-mobile-close
+      >Download Resume</a>
+      <button type="button" class="btn mobile-nav-theme" id="mobile-toggle-theme">
+        Switch to ${state.theme === "dark" ? "light" : "dark"} theme
+      </button>
+    </nav>
   `;
 
   panel.querySelectorAll("[data-mobile-close]").forEach((link) => {
     link.addEventListener("click", closeMobileMenu);
-  });
-
-  panel.querySelectorAll("[data-mobile-audience]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = btn.getAttribute("data-mobile-audience");
-      if (next && next !== state.audience) {
-        setState({ audience: next });
-        showToast(`Tailored for ${data.audiences[next].label}`);
-      }
-      closeMobileMenu();
-    });
-  });
-
-  panel.querySelector("#mobile-enter-system")?.addEventListener("click", () => {
-    closeMobileMenu();
-    setState({ mode: "system" });
-    showToast("Switched to System Console");
   });
 
   panel.querySelector("#mobile-toggle-theme")?.addEventListener("click", () => {
@@ -332,16 +261,18 @@ export function bindMobileMenuToggle() {
 }
 
 /**
- * Builds the searchable command list from portfolio data + live app state.
+ * Builds searchable commands for the Command Palette (Ctrl/Cmd+K).
  */
 function buildCommands(data) {
   if (!data) return [];
 
-  const jumpToSection = (id) => {
+  const jumpToSection = (id, requireDevView = false) => {
     if (state.activeCaseStudyId) closeCaseStudy();
-    if (state.mode !== "default") {
-      setState({ mode: "default" });
-    }
+    const patch = {};
+    if (state.mode !== "default") patch.mode = "default";
+    if (requireDevView && !state.devView) patch.devView = true;
+    if (Object.keys(patch).length) setState(patch);
+
     requestAnimationFrame(() => {
       const el = document.getElementById(id);
       if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -352,17 +283,17 @@ function buildCommands(data) {
     {
       id: "nav-top",
       group: "Navigate",
-      title: "Overview / Hero",
-      sub: "Top of page & summary facts",
+      title: "Overview",
+      sub: "Top of page and summary",
       meta: "Section",
-      keywords: "hero top home summary",
+      keywords: "hero top home summary overview",
       run: () => jumpToSection("top"),
     },
     {
       id: "nav-projects",
       group: "Navigate",
       title: "Selected Projects",
-      sub: "Top 3 systems & outcomes",
+      sub: "Top 3 projects and results",
       meta: "Section",
       keywords: "projects work portfolio case study",
       run: () => jumpToSection("projects"),
@@ -370,39 +301,39 @@ function buildCommands(data) {
     {
       id: "nav-stack",
       group: "Navigate",
-      title: "Stack Schema",
-      sub: "Interactive architecture & layer dependencies",
-      meta: "Section",
-      keywords: "stack tech skills schema architecture",
-      run: () => jumpToSection("stack"),
+      title: "Architecture & Stack Map",
+      sub: "Interactive technology dependency map (Developer view)",
+      meta: "Developer",
+      keywords: "stack tech skills schema architecture map",
+      run: () => jumpToSection("stack", true),
     },
     {
       id: "nav-experience",
       group: "Navigate",
-      title: "Experience Changelog",
-      sub: "Versioned career history",
+      title: "Experience",
+      sub: "Work history timeline",
       meta: "Section",
-      keywords: "experience changelog jobs work history",
+      keywords: "experience jobs work history timeline",
       run: () => jumpToSection("experience"),
     },
     {
       id: "nav-contact",
       group: "Navigate",
-      title: "Open a Request (Contact)",
-      sub: "Prepare a new role or project inquiry",
+      title: "Contact",
+      sub: "Email, LinkedIn, GitHub, and resume",
       meta: "Section",
-      keywords: "contact email hire ticket request",
+      keywords: "contact email linkedin github hire",
       run: () => jumpToSection("contact"),
     },
   ];
 
   const projectCommands = data.projects.map((p) => ({
     id: `proj-${p.id}`,
-    group: "Case Studies",
-    title: `${p.name} — System Teardown`,
-    sub: p.outcome,
-    meta: p.code || p.year,
-    keywords: `${p.name} ${p.stack.join(" ")} ${p.role} case study erd`,
+    group: "Project Details",
+    title: `${p.name} — Technical Breakdown`,
+    sub: p.result || p.outcome,
+    meta: p.year,
+    keywords: `${p.name} ${p.stack.join(" ")} ${p.role} case study erd teardown`,
     run: () => {
       openCaseStudy(p.id);
     },
@@ -414,47 +345,72 @@ function buildCommands(data) {
       group: "Audience View",
       title: `Switch to ${cfg.label} view`,
       sub: cfg.heroNote,
-      meta: state.audience === key ? "Active" : "Audience",
+      meta: state.audience === key ? "Active" : "View",
       keywords: `audience perspective ${cfg.label} ${key}`,
       run: () => {
-        setState({ audience: key });
-        showToast(`Tailored for ${cfg.label}`);
+        setState({ devView: true, audience: key });
+        announceStatus(`Tailored for ${cfg.label}`);
       },
     })
   );
 
   const actionCommands = [
     {
+      id: "act-dev-view",
+      group: "Actions",
+      title: state.devView ? "Exit Developer View" : "Enable Developer View",
+      sub: state.devView
+        ? "Return to the recruiter-first view"
+        : "Unlock audience switcher, stack map, and system console",
+      meta: "View",
+      keywords: "developer view recruiter simple standard mode",
+      run: () => {
+        if (state.devView) {
+          setState({
+            devView: false,
+            mode: "default",
+            audience: "recruiter",
+            selectedSchemaNode: null,
+            selectedSchemaEdge: null,
+          });
+          announceStatus("Returned to standard view");
+        } else {
+          setState({ devView: true });
+          announceStatus("Developer view enabled");
+        }
+      },
+    },
+    {
       id: "act-mode",
       group: "Actions",
       title:
         state.mode === "system"
-          ? "Exit System Mode (Return to Default View)"
+          ? "Exit System Console"
           : "Explore as System (Admin Console)",
       sub:
         state.mode === "system"
-          ? "Back to the single scrolling page"
-          : "Sidebar, inventory cards, filterable table & inspector",
-      meta: "Mode",
+          ? "Return to scrolling page"
+          : "Sidebar, filterable projects table, and detail inspector",
+      meta: "Console",
       keywords: "system admin console dashboard table mode explore",
       run: () => {
         if (state.activeCaseStudyId) closeCaseStudy();
         const next = state.mode === "system" ? "default" : "system";
-        setState({ mode: next });
-        showToast(next === "system" ? "Switched to System Console" : "Returned to default view");
+        setState({ devView: true, mode: next });
+        announceStatus(next === "system" ? "Switched to System Console" : "Exited System Console");
       },
     },
     {
       id: "act-theme",
       group: "Actions",
       title: `Switch to ${state.theme === "dark" ? "Light" : "Dark"} theme`,
-      sub: "Switch between light and dark architectural slate",
+      sub: "Toggle light and dark color appearance",
       meta: "Theme",
       keywords: "theme dark light mode color",
       run: () => {
         const next = state.theme === "dark" ? "light" : "dark";
         setState({ theme: next });
-        showToast(`Theme set to ${next}`);
+        announceStatus(`Theme set to ${next}`);
       },
     },
     {
@@ -462,12 +418,12 @@ function buildCommands(data) {
       group: "Actions",
       title: "Copy email address",
       sub: data.profile.contact.email,
-      meta: "Clipboard",
+      meta: "Copy",
       keywords: "copy email mail contact",
       run: async () => {
         try {
           await navigator.clipboard.writeText(data.profile.contact.email);
-          showToast(`Copied ${data.profile.contact.email}`);
+          announceStatus(`Copied ${data.profile.contact.email}`);
         } catch (_) {
           window.location.href = `mailto:${data.profile.contact.email}`;
         }
@@ -476,12 +432,17 @@ function buildCommands(data) {
     {
       id: "act-resume",
       group: "Actions",
-      title: "Open Resume (PDF)",
+      title: "Download Resume (PDF)",
       sub: data.profile.resumeFilename || "Resume.pdf",
       meta: "PDF",
       keywords: "resume cv pdf download open",
       run: () => {
-        window.open(data.profile.resumeUrl, "_blank", "noopener,noreferrer");
+        const a = document.createElement("a");
+        a.href = data.profile.resumeUrl;
+        a.download = data.profile.resumeFilename || "Resume.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
       },
     },
   ];
@@ -523,7 +484,7 @@ function ensurePaletteDom() {
       aria-label="Command palette"
     >
       <div class="palette-input-row">
-        <svg class="palette-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="palette-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <path d="m21 21-4.3-4.3"></path>
         </svg>
@@ -532,7 +493,7 @@ function ensurePaletteDom() {
           id="palette-input"
           class="palette-input"
           aria-label="Search commands"
-          placeholder="Jump to section, case study, audience, or action..."
+          placeholder="Search sections, projects, or views"
           autocomplete="off"
           autocapitalize="none"
           autocorrect="off"
@@ -549,8 +510,8 @@ function ensurePaletteDom() {
       <div class="palette-results" id="palette-results" role="listbox"></div>
       <div class="palette-footer">
         <div class="palette-hints">
-          <span><kbd class="kbd">&uarr;</kbd><kbd class="kbd">&darr;</kbd> Navigate</span>
-          <span><kbd class="kbd">&crarr;</kbd> Run</span>
+          <span><kbd class="kbd">&uarr;</kbd><kbd class="kbd">&darr;</kbd> Move</span>
+          <span><kbd class="kbd">&crarr;</kbd> Open</span>
         </div>
         <span id="palette-count"></span>
       </div>
@@ -630,13 +591,13 @@ function renderPaletteList() {
 
   const items = getFilteredCommands();
   if (countEl) {
-    countEl.textContent = `${items.length} command${items.length === 1 ? "" : "s"}`;
+    countEl.textContent = `${items.length} option${items.length === 1 ? "" : "s"}`;
   }
 
   if (!items.length) {
     resultsEl.innerHTML = `
       <div class="palette-empty">
-        <span>No matching commands for "${esc(query)}".</span>
+        <span>No matches for "${esc(query)}".</span>
         <button type="button" class="btn" id="palette-clear-btn">Clear search</button>
       </div>
     `;

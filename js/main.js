@@ -1,13 +1,15 @@
-import { state, setState, subscribe } from "./store.js";
+import { state, setState, subscribe, announceStatus } from "./store.js";
 import {
   renderDefaultPage,
+  renderTopbar,
   renderHero,
   renderProjects,
   updateStackSchemaSelection,
   syncThemeIcon,
 } from "./render-default.js";
 import {
-  renderTopbarControls,
+  renderDevToolbar,
+  renderMobileNavPanel,
   syncAudienceSwitch,
   bindPaletteShortcut,
   bindMobileMenuToggle,
@@ -32,6 +34,26 @@ function bindGlobalControls() {
   themeBtn?.addEventListener("click", () => {
     setState({ theme: state.theme === "dark" ? "light" : "dark" });
   });
+
+  const devToggleBtn = document.getElementById("dev-view-toggle");
+  devToggleBtn?.addEventListener("click", () => {
+    if (!state.devView) {
+      setState({ devView: true });
+      announceStatus("Developer view enabled. Audience switcher, system console, and stack map are now shown.");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    } else {
+      setState({
+        devView: false,
+        mode: "default",
+        audience: "recruiter",
+        selectedSchemaNode: null,
+        selectedSchemaEdge: null,
+      });
+      announceStatus("Returned to standard view.");
+    }
+  });
+
   bindPaletteShortcut();
   bindMobileMenuToggle();
 }
@@ -46,16 +68,27 @@ async function init() {
       driftingSyntax.setTheme(nextState.theme);
       syncThemeIcon();
       if (nextState.data) {
-        renderTopbarControls(nextState.data);
+        renderMobileNavPanel(nextState.data);
       }
       if (nextState.mode === "system" && nextState.data) {
         renderSystemShell(nextState.data);
       }
     }
+
+    if ("devView" in patch && nextState.data) {
+      driftingSyntax.setActive(nextState.devView);
+      renderTopbar(nextState.data);
+      renderDevToolbar(nextState.data);
+      renderHero(nextState.data);
+      renderProjects(nextState.data);
+    }
+
     if ("audience" in patch && nextState.data) {
-      syncAudienceSwitch(nextState.data, false);
-      renderHero(nextState.data, true);
-      renderProjects(nextState.data, true);
+      if (nextState.devView) {
+        syncAudienceSwitch(nextState.data, false);
+      }
+      renderHero(nextState.data);
+      renderProjects(nextState.data);
       if (nextState.mode === "system") {
         renderSystemShell(nextState.data);
       }
@@ -63,15 +96,18 @@ async function init() {
         renderCaseStudyDrawer(nextState.data);
       }
     }
+
     if ("mode" in patch && nextState.data) {
       renderSystemShell(nextState.data);
     }
+
     if (
       ("selectedSchemaNode" in patch || "selectedSchemaEdge" in patch) &&
       nextState.data
     ) {
       updateStackSchemaSelection(nextState.data);
     }
+
     if ("activeCaseStudyId" in patch && nextState.data) {
       renderCaseStudyDrawer(nextState.data);
     }
@@ -81,16 +117,16 @@ async function init() {
     const data = await loadPortfolioData();
     setState({ data });
     renderDefaultPage(data);
-    renderTopbarControls(data);
+    renderDevToolbar(data);
     syncCaseStudyHash();
   } catch (err) {
     const main = document.getElementById("main-content");
     if (main) {
       main.innerHTML = `
         <div class="container" style="padding-block:4rem">
-          <p class="mono" style="color:var(--accent)">ERROR: Unable to load data/portfolio.json</p>
+          <p style="font-weight:600;color:var(--text)">Unable to load portfolio data.</p>
           <p style="color:var(--text-muted);font-size:var(--text-sm)">
-            Serve this directory over HTTP (for example <code>npx serve .</code> or <code>python -m http.server</code>) so the browser can fetch JSON modules.
+            Open this site over HTTP (for example <code>npx serve .</code> or <code>python -m http.server</code>) so the browser can load <code>data/portfolio.json</code>.
           </p>
         </div>
       `;

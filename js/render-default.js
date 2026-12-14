@@ -1,5 +1,4 @@
-import { state, setState, shortcutLabel } from "./store.js";
-import { showToast } from "./render-palette.js";
+import { state, setState, announceStatus } from "./store.js";
 
 /**
  * Escapes HTML special characters for safe template interpolation.
@@ -14,35 +13,45 @@ export function esc(value) {
 }
 
 /**
- * Guards against empty strings or literal placeholder strings like "null".
+ * Guards against empty strings or literal placeholder strings.
  */
 export function isValidExternalUrl(url) {
   return typeof url === "string" && /^https?:\/\//i.test(url.trim());
 }
 
 /**
- * Copies text to clipboard with blur-masked label swap and toast confirmation.
+ * Formats an external URL into a clean readable handle (e.g. linkedin.com/in/jpgaita).
  */
-export async function copyWithFeedback(btn, text, toastMessage, fallbackSlot = null) {
-  const label = btn?.querySelector(".copy-btn-label");
-  const defaultText = btn?.getAttribute("data-copy-default") || label?.textContent || "Copy";
+export function shortUrlLabel(url) {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/$/, "")}`;
+  } catch (_) {
+    return url;
+  }
+}
 
-  const swapLabel = (nextText) => {
-    if (!label || !label.isConnected) return;
-    label.classList.add("is-swapping");
-    setTimeout(() => {
-      if (!label.isConnected) return;
-      label.textContent = nextText;
-      label.classList.remove("is-swapping");
-    }, 90);
-  };
+/**
+ * Copies text to clipboard with quiet inline button confirmation (no popups).
+ */
+export async function copyWithFeedback(btn, text, announcement, fallbackSlot = null) {
+  const label = btn?.querySelector(".copy-btn-label") || btn;
+  const defaultText = btn?.getAttribute("data-copy-default") || label?.textContent || "Copy";
 
   try {
     await navigator.clipboard.writeText(text);
-    swapLabel("Copied");
-    showToast(toastMessage);
+    if (label && label.isConnected) {
+      label.textContent = "Copied";
+    }
+    btn?.classList.add("is-copied");
+    announceStatus(announcement || "Copied to clipboard");
     clearTimeout(btn._copyResetTimer);
-    btn._copyResetTimer = setTimeout(() => swapLabel(defaultText), 2000);
+    btn._copyResetTimer = setTimeout(() => {
+      if (label && label.isConnected) {
+        label.textContent = defaultText;
+      }
+      btn?.classList.remove("is-copied");
+    }, 2000);
     return true;
   } catch (_) {
     if (fallbackSlot) {
@@ -50,153 +59,105 @@ export async function copyWithFeedback(btn, text, toastMessage, fallbackSlot = n
       const ta = fallbackSlot.querySelector("textarea");
       ta?.focus();
       ta?.select();
-    } else {
-      showToast("Copy unavailable — use the mail link directly");
     }
+    announceStatus("Clipboard unavailable. Select and copy manually.");
     return false;
   }
 }
 
-let clockTimer = null;
-
-export function formatManilaTime() {
-  try {
-    const formatted = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Manila",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(new Date());
-    return `${formatted} PHT`;
-  } catch (_) {
-    return "UTC+8";
-  }
-}
-
-function updateLiveClocks() {
-  const timeText = formatManilaTime();
-  document.querySelectorAll("[data-live-clock]").forEach((el) => {
-    if (el.textContent !== timeText) el.textContent = timeText;
-  });
-}
-
-export function startLocalClock() {
-  updateLiveClocks();
-  if (clockTimer) return;
-  clockTimer = setInterval(() => {
-    if (!document.hidden) updateLiveClocks();
-  }, 15000);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) updateLiveClocks();
-  });
-}
-
-let scrollNavBound = false;
+let scrollSpyBound = false;
 
 /**
- * Binds GPU-composited scroll progress bar and desktop section scroll-spy.
+ * Quiet desktop section highlight as the visitor scrolls.
  */
-export function initScrollNavigation() {
-  if (scrollNavBound) return;
-  scrollNavBound = true;
-
-  const progressEl = document.getElementById("scroll-progress");
-  const navLinks = Array.from(document.querySelectorAll("[data-section-link]"));
-  const sections = navLinks
-    .map((link) => document.getElementById(link.getAttribute("data-section-link")))
-    .filter(Boolean);
-
-  const setActiveSection = (id) => {
-    navLinks.forEach((link) => {
-      const isMatch = link.getAttribute("data-section-link") === id;
-      link.classList.toggle("is-active", isMatch);
-      if (isMatch) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    });
-  };
+function initScrollSpy() {
+  if (scrollSpyBound) return;
+  scrollSpyBound = true;
 
   let rafPending = false;
-  const syncScrollState = () => {
+  const syncActiveSection = () => {
     rafPending = false;
+    const navLinks = Array.from(document.querySelectorAll("[data-section-link]")).filter(
+      (link) => !link.hidden
+    );
+    const setActive = (id) => {
+      navLinks.forEach((link) => {
+        const match = link.getAttribute("data-section-link") === id;
+        link.classList.toggle("is-active", match);
+        if (match) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    };
+
     if (state.mode !== "default") {
-      if (progressEl) {
-        progressEl.classList.remove("is-active");
-        progressEl.style.transform = "scaleX(0)";
-      }
+      setActive(null);
       return;
     }
 
     const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
-    const maxScroll = Math.max(
-      1,
-      document.documentElement.scrollHeight - window.innerHeight
-    );
-    const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
-
-    if (progressEl) {
-      progressEl.classList.toggle("is-active", scrollTop > 12);
-      progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    if (scrollTop < 160) {
+      setActive(null);
+      return;
     }
 
-    if (scrollTop < 180) {
-      setActiveSection(null);
+    const atBottom =
+      scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 24;
+    if (atBottom && navLinks.length) {
+      setActive(navLinks[navLinks.length - 1].getAttribute("data-section-link"));
       return;
     }
 
     const probeY = scrollTop + window.innerHeight * 0.28;
     let activeId = null;
-    for (const sec of sections) {
-      if (sec.offsetTop <= probeY) {
-        activeId = sec.id;
+    for (const link of navLinks) {
+      const id = link.getAttribute("data-section-link");
+      const sec = document.getElementById(id);
+      if (sec && !sec.hidden && sec.offsetTop <= probeY) {
+        activeId = id;
       }
     }
-    setActiveSection(activeId);
+    setActive(activeId);
   };
 
   const onScroll = () => {
     if (rafPending) return;
     rafPending = true;
-    requestAnimationFrame(syncScrollState);
+    requestAnimationFrame(syncActiveSection);
   };
 
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll, { passive: true });
-  requestAnimationFrame(syncScrollState);
+  requestAnimationFrame(syncActiveSection);
 }
 
 /**
- * Renders the sticky topbar identity, availability, and resume link.
+ * Syncs topbar identity, footer links, optional Stack nav link, and theme icon.
  */
 export function renderTopbar(data) {
   const { profile } = data;
   const brandEl = document.getElementById("brand-name");
-  const statusEl = document.getElementById("availability-text");
-  const pillEl = document.getElementById("availability-pill");
-  const resumeEl = document.getElementById("resume-link");
   const footerEl = document.getElementById("footer-identity");
-  const footerClockEl = document.getElementById("footer-clock");
-  const footerShortcutEl = document.getElementById("footer-shortcut");
+  const navStackEl = document.getElementById("nav-stack-link");
+  const stackSec = document.getElementById("stack");
+  const devToggleEl = document.getElementById("dev-view-toggle");
 
   if (brandEl) brandEl.textContent = profile.name;
-  if (statusEl) statusEl.textContent = profile.availability.status;
-  if (pillEl) pillEl.title = profile.availability.detail;
-  if (resumeEl) {
-    resumeEl.href = profile.resumeUrl;
-  }
   if (footerEl) {
-    footerEl.textContent = `${profile.name} · ${profile.title}`;
+    footerEl.textContent = `${profile.name} · ${profile.location}`;
   }
-  if (footerClockEl) {
-    footerClockEl.setAttribute("data-live-clock", "");
-    footerClockEl.textContent = formatManilaTime();
+  if (navStackEl) {
+    navStackEl.hidden = !state.devView;
   }
-  if (footerShortcutEl) {
-    footerShortcutEl.innerHTML = `<span>Quick jump</span> <kbd class="kbd">${esc(shortcutLabel)}</kbd>`;
+  if (stackSec) {
+    stackSec.hidden = !state.devView;
+  }
+  if (devToggleEl) {
+    devToggleEl.textContent = state.devView ? "Exit developer view" : "Developer view";
+    devToggleEl.setAttribute("aria-pressed", state.devView ? "true" : "false");
   }
 
   document.title = `${profile.name} — ${profile.title}`;
   syncThemeIcon();
-  startLocalClock();
 }
 
 export function syncThemeIcon() {
@@ -204,60 +165,59 @@ export function syncThemeIcon() {
   const moon = document.getElementById("theme-icon-moon");
   const btn = document.getElementById("theme-toggle");
   const isDark = state.theme === "dark";
-  if (sun) sun.hidden = !isDark;
-  if (moon) moon.hidden = isDark;
+  if (sun) sun.toggleAttribute("hidden", !isDark);
+  if (moon) moon.toggleAttribute("hidden", isDark);
   if (btn) {
-    const label = isDark ? "Switch to light theme" : "Switch to dark theme";
-    btn.setAttribute("aria-label", label);
-    btn.title = label;
+    btn.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
   }
 }
 
-let hasHeroEntered = false;
-
 /**
- * 2. Hero
+ * 1. Recruiter-First Hero + Compact Proof Strip
  */
-export function renderHero(data, animate = false) {
+export function renderHero(data) {
   const mount = document.getElementById("hero-mount");
   if (!mount) return;
 
   const { profile, audiences } = data;
+  const showAudienceOverride = state.devView && state.audience !== "recruiter";
   const audienceCfg = audiences?.[state.audience];
-  const statement = audienceCfg?.valueStatement || profile.valueStatement;
-  const heroNote = audienceCfg?.heroNote || "";
-  const swapClass = animate ? " audience-swap" : "";
-
-  if (!hasHeroEntered) {
-    mount.classList.add("hero-enter");
-    hasHeroEntered = true;
-  } else {
-    mount.classList.remove("hero-enter");
-  }
+  const statement = showAudienceOverride
+    ? audienceCfg?.valueStatement || profile.valueStatement
+    : profile.valueStatement;
+  const heroNote = showAudienceOverride ? audienceCfg?.heroNote || "" : "";
+  const proofItems = profile.proofStrip || [];
 
   mount.innerHTML = `
-    <p class="hero-meta">
-      <span>${esc(profile.name)}</span>
-      <span class="hero-meta-sep" aria-hidden="true">/</span>
-      <span>${esc(profile.title)}</span>
-      <span class="hero-meta-sep" aria-hidden="true">/</span>
-      <span>${esc(profile.location)}</span>
-      <span class="hero-meta-sep" aria-hidden="true">·</span>
-      <span class="hero-clock" data-live-clock aria-label="Local time in Manila">${esc(formatManilaTime())}</span>
-    </p>
-    <h1 class="hero-title${swapClass}" id="hero-heading">${esc(statement)}</h1>
-    ${heroNote ? `<p class="hero-audience-note${swapClass}">${esc(heroNote)}</p>` : ""}
+    ${
+      profile.availability?.isOpen
+        ? `<p class="hero-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>${esc(profile.availability.status)}</span>
+          </p>`
+        : ""
+    }
+    <h1 class="hero-name" id="hero-heading">${esc(profile.name)}</h1>
+    <p class="hero-role">${esc(profile.title)}</p>
+    <p class="hero-summary">${esc(statement)}</p>
+    ${heroNote ? `<p class="hero-note">${esc(heroNote)}</p>` : ""}
+
     <div class="hero-ctas">
-      <a class="btn btn-primary btn-lg" href="#projects">View projects</a>
+      <a
+        class="btn btn-primary btn-lg"
+        href="${esc(profile.resumeUrl)}"
+        download="${esc(profile.resumeFilename)}"
+      >Download Resume</a>
       <a class="btn btn-lg" href="#contact">Contact</a>
     </div>
-    <dl class="spec-strip" aria-label="Quick overview">
-      ${profile.summaryFacts
+
+    <dl class="proof-strip" aria-label="Quick facts">
+      ${proofItems
         .map(
-          (fact) => `
-          <div class="spec-item">
-            <dt class="spec-label">${esc(fact.label)}</dt>
-            <dd class="spec-value" style="margin:0">${esc(fact.value)}</dd>
+          (item) => `
+          <div class="proof-item">
+            <dt class="proof-label">${esc(item.label)}</dt>
+            <dd class="proof-value">${esc(item.value)}</dd>
           </div>
         `
         )
@@ -267,73 +227,91 @@ export function renderHero(data, animate = false) {
 }
 
 /**
- * 3. Top 3 Projects
+ * 2. Selected Projects — at most 3 simple, outcome-first cards.
+ * Deep system teardown lives behind "View details".
  */
-export function renderProjects(data, animate = false) {
+export function renderProjects(data) {
   const mount = document.getElementById("projects-mount");
   if (!mount) return;
 
-  const audienceCfg = data.audiences?.[state.audience];
+  const audienceCfg = state.devView ? data.audiences?.[state.audience] : null;
   const order = audienceCfg?.projectOrder;
-  const orderedProjects = order
-    ? order
-        .map((id) => data.projects.find((p) => p.id === id))
-        .filter(Boolean)
-    : data.projects.slice(0, 3);
+  const orderedProjects = (
+    order
+      ? order.map((id) => data.projects.find((p) => p.id === id)).filter(Boolean)
+      : data.projects
+  ).slice(0, 3);
 
-  const audienceTag = audienceCfg?.label ? ` · ${audienceCfg.label.toLowerCase()} order` : "";
-  const swapClass = animate ? " audience-swap" : "";
+  const showDevOrderNote = state.devView && audienceCfg?.label;
 
   mount.innerHTML = `
     <div class="section-header">
-      <h2 class="section-title" id="projects-heading">Selected Projects</h2>
-      <span class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">
-        ${orderedProjects.length} systems${esc(audienceTag)}
-      </span>
+      <div>
+        <h2 class="section-title" id="projects-heading">Selected Projects</h2>
+        <p class="section-desc">Recent software projects with the problem solved, my role, and the result.</p>
+      </div>
+      ${
+        showDevOrderNote
+          ? `<span class="dev-meta-label">${esc(audienceCfg.label)} view order</span>`
+          : ""
+      }
     </div>
 
-    <div class="project-list${swapClass}" role="list">
+    <div class="project-cards" role="list">
       ${orderedProjects
-        .map((project, idx) => {
-          const outcome =
-            project.audienceOutcomes?.[state.audience] || project.outcome;
+        .map((project) => {
+          const leadOutcome =
+            state.devView && state.audience !== "recruiter"
+              ? project.audienceOutcomes?.[state.audience] || project.result || project.outcome
+              : project.result || project.outcome;
+          const tags = (
+            state.devView ? project.stack : project.plainStack || project.stack || []
+          ).slice(0, 4);
           const liveUrl = isValidExternalUrl(project.links?.live) ? project.links.live : null;
           const repoUrl = isValidExternalUrl(project.links?.repo) ? project.links.repo : null;
-          const hasExtLinks = Boolean(liveUrl || repoUrl);
+
           return `
-            <article class="project-row" role="listitem" data-project-id="${esc(project.id)}">
-              <div class="project-index">
-                <span class="project-code">${esc(project.code || `0${idx + 1}`)}</span>
-                <span class="project-year">${esc(project.year)}</span>
+            <article class="project-card" role="listitem" data-project-id="${esc(project.id)}">
+              <div class="project-card-head">
+                <h3 class="project-name">${esc(project.name)}</h3>
+                <span class="project-meta">${esc(project.role)} · ${esc(project.year)}</span>
               </div>
 
-              <div class="project-main">
-                <div class="project-head">
-                  <h3 class="project-name">${esc(project.name)}</h3>
-                  <span class="project-role">${esc(project.role)}</span>
+              <p class="project-result">${esc(leadOutcome)}</p>
+
+              <dl class="project-details">
+                <div class="project-detail-row">
+                  <dt>Problem</dt>
+                  <dd>${esc(project.problem)}</dd>
                 </div>
-                <p class="project-outcome">${esc(outcome)}</p>
-                <ul class="tag-list" aria-label="Technology stack">
-                  ${project.stack.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}
-                </ul>
-              </div>
+                <div class="project-detail-row">
+                  <dt>What I did</dt>
+                  <dd>${esc(project.whatIDid)}</dd>
+                </div>
+              </dl>
 
-              <div class="project-actions">
-                <a
-                  class="case-study-link"
-                  href="#case-study/${esc(project.id)}"
-                  data-open-case-study="${esc(project.id)}"
-                >
-                  Read teardown <span class="case-study-arrow" aria-hidden="true">&rarr;</span>
-                </a>
-                ${
-                  hasExtLinks
-                    ? `<div class="project-ext-links">
-                        ${liveUrl ? `<a href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer">Live</a>` : ""}
-                        ${repoUrl ? `<a href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer">Repo</a>` : ""}
-                      </div>`
-                    : ""
-                }
+              <div class="project-card-foot">
+                <ul class="tag-list" aria-label="Technologies used">
+                  ${tags.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}
+                </ul>
+
+                <div class="project-card-actions">
+                  ${
+                    liveUrl
+                      ? `<a class="project-text-link" href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer">Live site</a>`
+                      : ""
+                  }
+                  ${
+                    repoUrl
+                      ? `<a class="project-text-link" href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer">Source</a>`
+                      : ""
+                  }
+                  <a
+                    class="btn"
+                    href="#case-study/${esc(project.id)}"
+                    data-open-case-study="${esc(project.id)}"
+                  >View details</a>
+                </div>
               </div>
             </article>
           `;
@@ -375,27 +353,27 @@ function getProjectsForStackNode(node, projects = []) {
 }
 
 /**
- * 4. Stack: Relationship / Schema-Style Map (semantic markup + in-place focus-safe updates)
+ * Developer View Only: Interactive Stack Schema Map (hidden in recruiter view)
  */
 export function renderStackSchema(data) {
   const mount = document.getElementById("stack-mount");
-  if (!mount) return;
+  if (!mount || !data?.stackSchema) return;
 
   const { stackSchema } = data;
 
   mount.innerHTML = `
     <div class="section-header">
       <div>
-        <h2 class="section-title" id="stack-heading">Stack Schema</h2>
+        <h2 class="section-title" id="stack-heading">Architecture &amp; Stack Map</h2>
         <p class="section-desc">${esc(stackSchema.description)}</p>
       </div>
     </div>
 
     <div class="schema-wrap">
       <div class="schema-toolbar">
-        <span>SCHEMA: PRODUCTION_STACK · ${stackSchema.nodes.length} ENTITIES · ${stackSchema.edges.length} RELATIONS</span>
+        <span>${stackSchema.nodes.length} layers · ${stackSchema.edges.length} connections</span>
         <div id="schema-toolbar-action">
-          <span>Select any entity or relation to trace dependencies</span>
+          <span>Select a layer or connection to trace dependencies</span>
         </div>
       </div>
 
@@ -433,7 +411,7 @@ export function renderStackSchema(data) {
                 ${
                   matchedProjects.length
                     ? `<div class="schema-node-projects">
-                        <span class="schema-proj-label">Applied in</span>
+                        <span class="schema-proj-label">Used in</span>
                         <div class="schema-proj-links">
                           ${matchedProjects
                             .map(
@@ -501,7 +479,7 @@ export function renderStackSchema(data) {
 }
 
 /**
- * Patches active/connected/dimmed states & direction badges in place without dropping focus.
+ * Updates active/connected/dimmed states in place without dropping keyboard focus.
  */
 export function updateStackSchemaSelection(data) {
   const mount = document.getElementById("stack-mount");
@@ -560,21 +538,21 @@ export function updateStackSchemaSelection(data) {
         const isOut = outboundIds.has(id);
         const isIn = inboundIds.has(id);
         if (isOut && isIn) {
-          badgeText = "↔ BOTH";
+          badgeText = "Both ways";
           badgeType = "both";
         } else if (isOut) {
-          badgeText = "OUTBOUND →";
+          badgeText = "Connects to";
           badgeType = "out";
         } else if (isIn) {
-          badgeText = "← INBOUND";
+          badgeText = "Depends on";
           badgeType = "in";
         }
       } else if (activeEdge) {
         if (activeEdge.from === id) {
-          badgeText = "SOURCE →";
+          badgeText = "Source";
           badgeType = "out";
         } else if (activeEdge.to === id) {
-          badgeText = "→ TARGET";
+          badgeText = "Target";
           badgeType = "in";
         }
       }
@@ -598,23 +576,23 @@ export function updateStackSchemaSelection(data) {
   const actionEl = mount.querySelector("#schema-toolbar-action");
   if (actionEl) {
     if (activeId) {
-      actionEl.innerHTML = `<button type="button" class="schema-reset-btn" id="schema-reset">Clear focus (${esc(activeId.toUpperCase())})</button>`;
+      actionEl.innerHTML = `<button type="button" class="schema-reset-btn" id="schema-reset">Clear selection</button>`;
       actionEl.querySelector("#schema-reset")?.addEventListener("click", () => {
         setState({ selectedSchemaNode: null, selectedSchemaEdge: null });
       });
     } else if (activeEdge) {
-      actionEl.innerHTML = `<button type="button" class="schema-reset-btn" id="schema-reset">Clear relation (${esc(activeEdge.from.toUpperCase())} &rarr; ${esc(activeEdge.to.toUpperCase())})</button>`;
+      actionEl.innerHTML = `<button type="button" class="schema-reset-btn" id="schema-reset">Clear selection</button>`;
       actionEl.querySelector("#schema-reset")?.addEventListener("click", () => {
         setState({ selectedSchemaNode: null, selectedSchemaEdge: null });
       });
     } else {
-      actionEl.innerHTML = `<span>Select any entity or relation to trace dependencies</span>`;
+      actionEl.innerHTML = `<span>Select a layer or connection to trace dependencies</span>`;
     }
   }
 }
 
 /**
- * 5. Experience: Changelog (Version-Style Entries)
+ * 3. Experience — Clean, scannable vertical timeline with 2-3 short bullets per role.
  */
 export function renderExperience(data) {
   const mount = document.getElementById("experience-mount");
@@ -622,443 +600,121 @@ export function renderExperience(data) {
 
   mount.innerHTML = `
     <div class="section-header">
-      <h2 class="section-title" id="experience-heading">Experience Changelog</h2>
-      <span class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">
-        ${data.experience.length} releases
-      </span>
+      <div>
+        <h2 class="section-title" id="experience-heading">Experience</h2>
+        <p class="section-desc">Work history across enterprise, retail, and public-sector web teams.</p>
+      </div>
     </div>
 
-    <div class="changelog">
+    <ol class="timeline">
       ${data.experience
-        .map(
-          (entry) => `
-          <article class="changelog-entry">
-            <div class="changelog-meta">
-              <div class="changelog-ver-row">
-                <span class="version-id">${esc(entry.version)}</span>
-                <span class="version-badge ${entry.tag === "CURRENT" ? "is-current" : ""}">
-                  ${esc(entry.tag)}
-                </span>
+        .map((entry) => {
+          const bullets = (entry.highlights || entry.changes?.map((c) => c.text) || []).slice(0, 3);
+          return `
+            <li class="timeline-item">
+              <div class="timeline-marker" aria-hidden="true"></div>
+              <div class="timeline-content">
+                <div class="timeline-head">
+                  <div>
+                    <h3 class="timeline-role">${esc(entry.role)}</h3>
+                    <p class="timeline-company">${esc(entry.company)} · ${esc(entry.location)}</p>
+                  </div>
+                  <span class="timeline-period">${esc(entry.period)}</span>
+                </div>
+                <ul class="timeline-bullets">
+                  ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+                </ul>
               </div>
-              <span class="changelog-period">${esc(entry.period)}</span>
-              <span class="changelog-period">${esc(entry.location)}</span>
-            </div>
-
-            <div>
-              <h3 class="changelog-role">${esc(entry.role)}</h3>
-              <p class="changelog-company">${esc(entry.company)}</p>
-              <ul class="changelog-items">
-                ${entry.changes
-                  .map(
-                    (c) => `
-                    <li class="changelog-item">
-                      <span class="change-type" data-type="${esc(c.type)}">${esc(c.type)}</span>
-                      <span>${esc(c.text)}</span>
-                    </li>
-                  `
-                  )
-                  .join("")}
-              </ul>
-            </div>
-          </article>
-        `
-        )
+            </li>
+          `;
+        })
         .join("")}
-    </div>
+    </ol>
   `;
 }
 
-const CONTACT_DRAFT_KEY = "portfolio_contact_draft";
-
-function loadContactDraft() {
-  try {
-    const raw = sessionStorage.getItem(CONTACT_DRAFT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch (_) {
-    return null;
-  }
-}
-
-function saveContactDraft(draft) {
-  try {
-    sessionStorage.setItem(CONTACT_DRAFT_KEY, JSON.stringify(draft));
-  } catch (_) {}
-}
-
-function clearContactDraft() {
-  try {
-    sessionStorage.removeItem(CONTACT_DRAFT_KEY);
-  } catch (_) {}
-}
-
 /**
- * 6. Contact: "New Request" Ticket
+ * 4. Contact — Direct email, LinkedIn, GitHub, and Resume download.
  */
 export function renderContact(data) {
   const mount = document.getElementById("contact-mount");
   if (!mount) return;
 
-  const { profile, ticketOptions } = data;
-  const savedDraft = loadContactDraft();
-  const ticketRef =
-    savedDraft?.ref ||
-    `REQ-${new Date().getFullYear()}-${String(Math.floor(100 + Math.random() * 899))}`;
-  const selectedType = ticketOptions.types.includes(savedDraft?.type)
-    ? savedDraft.type
-    : ticketOptions.types[0];
-  const selectedBudget = ticketOptions.budgets.includes(savedDraft?.budget)
-    ? savedDraft.budget
-    : ticketOptions.budgets[0];
-  const selectedTimeline = ticketOptions.timelines.includes(savedDraft?.timeline)
-    ? savedDraft.timeline
-    : ticketOptions.timelines[0];
-  const savedName = savedDraft?.name || "";
-  const savedEmail = savedDraft?.email || "";
-  const savedMessage = savedDraft?.message || "";
-  const hasDraftContent = Boolean(savedName || savedEmail || savedMessage);
+  const { profile } = data;
+  const email = profile.contact.email;
+  const linkedin = profile.contact.linkedin;
+  const github = profile.contact.github;
 
   mount.innerHTML = `
     <div class="section-header">
       <div>
-        <h2 class="section-title" id="contact-heading">Open a Request</h2>
+        <h2 class="section-title" id="contact-heading">Contact</h2>
         <p class="section-desc">
-          Share the role, scope, or problem. Prepares a formatted email draft; replies go out within 24 hours.
+          ${esc(profile.availability.detail)}. Reach out directly by email or LinkedIn — I reply within 24 hours.
         </p>
       </div>
     </div>
 
-    <div class="contact-layout">
-      <div class="ticket-card">
-        <div class="ticket-head">
-          <span><span class="ticket-id">New request</span> · ${esc(ticketRef)}</span>
-          <span class="ticket-draft-bar">
-            <span id="ticket-status-label">Status: Draft</span>
-            <button type="button" class="btn btn-ghost ticket-clear-btn" id="ticket-clear-btn" ${hasDraftContent ? "" : "hidden"}>Clear</button>
-          </span>
+    <div class="contact-grid">
+      <div class="contact-card contact-card-email">
+        <div class="contact-card-top">
+          <span class="contact-label">Email</span>
+          <button
+            type="button"
+            class="btn copy-inline-btn"
+            id="copy-direct-email"
+            data-copy-default="Copy"
+            aria-label="Copy email address"
+          ><span class="copy-btn-label">Copy</span></button>
         </div>
-
-        <form class="ticket-form" id="request-ticket-form" novalidate>
-          <fieldset class="field-group">
-            <legend class="field-label">Request type</legend>
-            <div class="radio-row">
-              ${ticketOptions.types
-                .map(
-                  (type) => `
-                  <label class="radio-pill">
-                    <input type="radio" name="type" value="${esc(type)}" ${type === selectedType ? "checked" : ""}>
-                    <span>${esc(type)}</span>
-                  </label>
-                `
-                )
-                .join("")}
-            </div>
-          </fieldset>
-
-          <div class="form-grid-2">
-            <div class="field-group">
-              <label class="field-label" for="ticket-budget">Budget or compensation</label>
-              <select class="select" id="ticket-budget" name="budget">
-                ${ticketOptions.budgets
-                  .map(
-                    (b) =>
-                      `<option value="${esc(b)}" ${b === selectedBudget ? "selected" : ""}>${esc(b)}</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="ticket-timeline">Timeline</label>
-              <select class="select" id="ticket-timeline" name="timeline">
-                ${ticketOptions.timelines
-                  .map(
-                    (t) =>
-                      `<option value="${esc(t)}" ${t === selectedTimeline ? "selected" : ""}>${esc(t)}</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="field-group">
-              <label class="field-label" for="ticket-name">Your name *</label>
-              <input class="input" id="ticket-name" name="name" type="text" required placeholder="Alex Rivera" autocomplete="name" enterkeyhint="next" aria-describedby="err-ticket-name" value="${esc(savedName)}">
-              <p class="field-error" id="err-ticket-name" role="alert" hidden></p>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="ticket-email">Email *</label>
-              <input class="input" id="ticket-email" name="email" type="email" required placeholder="alex@company.example" autocomplete="email" autocapitalize="none" enterkeyhint="next" aria-describedby="err-ticket-email" value="${esc(savedEmail)}">
-              <p class="field-error" id="err-ticket-email" role="alert" hidden></p>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label" for="ticket-message">Message or project scope *</label>
-            <textarea
-              class="textarea"
-              id="ticket-message"
-              name="message"
-              required
-              placeholder="Briefly describe the role, system, or problem you want to solve."
-              enterkeyhint="enter"
-              aria-describedby="err-ticket-message"
-            >${esc(savedMessage)}</textarea>
-            <p class="field-error" id="err-ticket-message" role="alert" hidden></p>
-          </div>
-
-          <div id="ticket-feedback-slot" aria-live="polite"></div>
-
-          <div class="ticket-footer">
-            <span class="ticket-hint">Prepares email draft for ${esc(profile.contact.email)}</span>
-            <button type="submit" class="btn btn-primary btn-lg">Prepare email draft</button>
-          </div>
-        </form>
+        <a class="contact-value" href="mailto:${esc(email)}">${esc(email)}</a>
+        <div id="contact-copy-fallback"></div>
       </div>
 
-      <aside class="contact-aside" aria-label="Direct contact channels">
-        <h3 class="aside-title">Direct channels</h3>
-        <ul class="channel-list">
-          <li class="channel-item is-stacked">
-            <div class="channel-item-top">
-              <span class="channel-label">Email</span>
-              <button
-                type="button"
-                class="btn copy-inline-btn"
-                id="copy-direct-email"
-                data-copy-default="Copy"
-                aria-label="Copy email address"
-              ><span class="copy-btn-label">Copy</span></button>
-            </div>
-            <a class="channel-link" href="mailto:${esc(profile.contact.email)}">${esc(profile.contact.email)}</a>
-          </li>
-          <li class="channel-item">
-            <span class="channel-label">GitHub</span>
-            <a class="channel-link" href="${esc(profile.contact.github)}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
-          </li>
-          <li class="channel-item">
-            <span class="channel-label">LinkedIn</span>
-            <a class="channel-link" href="${esc(profile.contact.linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn &nearr;</a>
-          </li>
-          <li class="channel-item">
-            <span class="channel-label">Resume</span>
-            <a class="channel-link" href="${esc(profile.resumeUrl)}" download="${esc(profile.resumeFilename)}">Download PDF</a>
-          </li>
-        </ul>
-      </aside>
+      <a
+        class="contact-card contact-card-link"
+        href="${esc(linkedin)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="contact-label">LinkedIn</span>
+        <span class="contact-value">${esc(shortUrlLabel(linkedin))} <span aria-hidden="true">&nearr;</span></span>
+      </a>
+
+      <a
+        class="contact-card contact-card-link"
+        href="${esc(github)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="contact-label">GitHub</span>
+        <span class="contact-value">${esc(shortUrlLabel(github))} <span aria-hidden="true">&nearr;</span></span>
+      </a>
+
+      <a
+        class="contact-card contact-card-link"
+        href="${esc(profile.resumeUrl)}"
+        download="${esc(profile.resumeFilename)}"
+      >
+        <span class="contact-label">Resume</span>
+        <span class="contact-value">Download Resume (PDF) <span aria-hidden="true">&darr;</span></span>
+      </a>
     </div>
   `;
 
-  const form = mount.querySelector("#request-ticket-form");
-  const feedbackSlot = mount.querySelector("#ticket-feedback-slot");
-  const statusLabel = mount.querySelector("#ticket-status-label");
-  const budgetSelect = mount.querySelector("#ticket-budget");
-  const clearBtn = mount.querySelector("#ticket-clear-btn");
-
+  const fallbackSlot = mount.querySelector("#contact-copy-fallback");
   mount.querySelector("#copy-direct-email")?.addEventListener("click", (e) => {
-    copyWithFeedback(e.currentTarget, profile.contact.email, `Copied ${profile.contact.email}`);
-  });
-
-  const setFieldError = (inputId, errId, message) => {
-    const input = mount.querySelector(`#${inputId}`);
-    const errEl = mount.querySelector(`#${errId}`);
-    if (!input || !errEl) return;
-    if (message) {
-      input.setAttribute("aria-invalid", "true");
-      errEl.textContent = message;
-      errEl.hidden = false;
-    } else {
-      input.removeAttribute("aria-invalid");
-      errEl.textContent = "";
-      errEl.hidden = true;
-    }
-  };
-
-  const resetStagedState = () => {
-    if (feedbackSlot && feedbackSlot.innerHTML) {
-      feedbackSlot.innerHTML = "";
-    }
-    if (statusLabel) statusLabel.textContent = "Status: Draft";
-  };
-
-  const persistCurrentDraft = () => {
-    if (!form) return;
-    const fd = new FormData(form);
-    const draft = {
-      ref: ticketRef,
-      type: String(fd.get("type") || ticketOptions.types[0]),
-      budget: String(fd.get("budget") || ticketOptions.budgets[0]),
-      timeline: String(fd.get("timeline") || ticketOptions.timelines[0]),
-      name: String(fd.get("name") || ""),
-      email: String(fd.get("email") || ""),
-      message: String(fd.get("message") || ""),
-    };
-    const hasContent = Boolean(draft.name.trim() || draft.email.trim() || draft.message.trim());
-    if (clearBtn) clearBtn.hidden = !hasContent;
-    if (hasContent || draft.type !== ticketOptions.types[0]) {
-      saveContactDraft(draft);
-    } else {
-      clearContactDraft();
-    }
-  };
-
-  clearBtn?.addEventListener("click", () => {
-    clearContactDraft();
-    form?.reset();
-    if (budgetSelect) budgetSelect.value = ticketOptions.budgets[0];
-    setFieldError("ticket-name", "err-ticket-name", "");
-    setFieldError("ticket-email", "err-ticket-email", "");
-    setFieldError("ticket-message", "err-ticket-message", "");
-    resetStagedState();
-    clearBtn.hidden = true;
-    showToast("Draft cleared");
-  });
-
-  // Sync budget default sensibly when switching Request Type
-  form?.querySelectorAll('input[name="type"]').forEach((radio) => {
-    radio.addEventListener("change", () => {
-      resetStagedState();
-      if (budgetSelect) {
-        const val = radio.value;
-        if (val === "Full-time role") {
-          budgetSelect.value = "Not applicable (Full-time)";
-        } else if (budgetSelect.value === "Not applicable (Full-time)") {
-          budgetSelect.value = "To be scoped";
-        }
-      }
-      persistCurrentDraft();
-    });
-  });
-
-  form?.querySelectorAll("input, select, textarea").forEach((el) => {
-    const onFieldChange = (ev) => {
-      if (ev?.isTrusted && el.dataset.autoPrefill) {
-        delete el.dataset.autoPrefill;
-      }
-      resetStagedState();
-      if (el.id && ["ticket-name", "ticket-email", "ticket-message"].includes(el.id)) {
-        setFieldError(el.id, `err-${el.id}`, "");
-      }
-      persistCurrentDraft();
-    };
-    el.addEventListener("input", onFieldChange);
-    if (el.tagName === "SELECT") el.addEventListener("change", onFieldChange);
-  });
-
-  form?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const name = String(fd.get("name") || "").trim();
-    const email = String(fd.get("email") || "").trim();
-    const message = String(fd.get("message") || "").trim();
-
-    let firstInvalid = null;
-    if (!name) {
-      setFieldError("ticket-name", "err-ticket-name", "Enter your name so I know who to reply to.");
-      firstInvalid = firstInvalid || mount.querySelector("#ticket-name");
-    } else {
-      setFieldError("ticket-name", "err-ticket-name", "");
-    }
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setFieldError("ticket-email", "err-ticket-email", "Enter a valid email address (for example name@company.com).");
-      firstInvalid = firstInvalid || mount.querySelector("#ticket-email");
-    } else {
-      setFieldError("ticket-email", "err-ticket-email", "");
-    }
-
-    if (!message) {
-      setFieldError("ticket-message", "err-ticket-message", "Add a short note about the role, project, or timeline.");
-      firstInvalid = firstInvalid || mount.querySelector("#ticket-message");
-    } else {
-      setFieldError("ticket-message", "err-ticket-message", "");
-    }
-
-    if (firstInvalid) {
-      firstInvalid.focus();
-      return;
-    }
-
-    const payload = {
-      ref: ticketRef,
-      type: fd.get("type"),
-      budget: fd.get("budget"),
-      timeline: fd.get("timeline"),
-      name,
+    copyWithFeedback(
+      e.currentTarget,
       email,
-      message,
-    };
-
-    const subject = `[${payload.ref}] ${payload.type} — ${payload.name}`;
-    const body = [
-      `Reference: ${payload.ref}`,
-      `Type: ${payload.type}`,
-      `Budget / Comp: ${payload.budget}`,
-      `Timeline: ${payload.timeline}`,
-      `From: ${payload.name} <${payload.email}>`,
-      "",
-      payload.message,
-    ].join("\n");
-
-    const mailtoHref = `mailto:${encodeURIComponent(profile.contact.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    if (statusLabel) statusLabel.textContent = "Status: Ready to send";
-
-    feedbackSlot.innerHTML = `
-      <div class="ticket-feedback">
-        <strong>Email draft ${esc(payload.ref)} is ready.</strong>
-        Open your mail client or copy the formatted request text below.
-        <div class="ticket-feedback-actions">
-          <a class="btn btn-primary" href="${esc(mailtoHref)}">Open mail client</a>
-          <button type="button" class="btn" id="copy-ticket-btn" data-copy-default="Copy request text"><span class="copy-btn-label">Copy request text</span></button>
-        </div>
-        <div id="copy-fallback-slot"></div>
-      </div>
-    `;
-
-    const copyBtn = feedbackSlot.querySelector("#copy-ticket-btn");
-    const fallbackSlot = feedbackSlot.querySelector("#copy-fallback-slot");
-
-    copyBtn?.addEventListener("click", () => {
-      const fullText = `${subject}\n\n${body}`;
-      copyWithFeedback(copyBtn, fullText, "Request text copied to clipboard", fallbackSlot);
-    });
+      `Copied ${email} to clipboard`,
+      fallbackSlot
+    );
   });
 }
 
 /**
- * Pre-fills the contact ticket message with a case-study reference without overwriting custom drafts.
- */
-export function prefillContactForProject(project) {
-  if (!project) return;
-  const msgEl = document.getElementById("ticket-message");
-  const nameEl = document.getElementById("ticket-name");
-  if (msgEl) {
-    const current = msgEl.value.trim();
-    const isAutoPrefill = msgEl.dataset.autoPrefill === "true";
-    if (!current || isAutoPrefill) {
-      msgEl.value = `Hi Jhon Paolo — I reviewed the ${project.name} (${project.code}) teardown and would like to discuss a similar role or system:\n\n`;
-      msgEl.dataset.autoPrefill = "true";
-      msgEl.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-  }
-  const contactSec = document.getElementById("contact");
-  contactSec?.scrollIntoView({ behavior: "smooth" });
-  setTimeout(() => {
-    if (nameEl && !nameEl.value.trim()) {
-      nameEl.focus({ preventScroll: true });
-    } else if (msgEl) {
-      msgEl.focus({ preventScroll: true });
-      msgEl.setSelectionRange(msgEl.value.length, msgEl.value.length);
-    }
-  }, 350);
-  showToast(`Prepared inquiry for ${project.name}`);
-}
-
-/**
- * Renders the full default scroll page.
+ * Renders the full recruiter-first scroll page.
  */
 export function renderDefaultPage(data) {
   renderTopbar(data);
@@ -1067,5 +723,5 @@ export function renderDefaultPage(data) {
   renderStackSchema(data);
   renderExperience(data);
   renderContact(data);
-  initScrollNavigation();
+  initScrollSpy();
 }

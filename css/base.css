@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Base Reset, Browser Surfaces, Mobile-Native Platform Layer & Accessibility
+   Base Reset, Accessibility, Reduced Motion & Print Stylesheet
    ========================================================================== */
 
 *,
@@ -11,7 +11,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--topbar-h) + var(--space-6));
+  scroll-padding-top: calc(var(--topbar-h) + var(--space-8));
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   scrollbar-color: var(--border-strong) transparent;
@@ -26,12 +26,11 @@ body {
   font-size: var(--text-body);
   line-height: 1.6;
   caret-color: var(--accent);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Fixed ambient Drifting Syntax canvas behind page content */
+/* Ambient Drifting Syntax canvas (hidden in default recruiter view) */
 .syntax-canvas {
   position: fixed;
   inset: 0;
@@ -42,24 +41,9 @@ body {
   display: block;
 }
 
-/* Themed browser surfaces (selection, scrollbars, typographic wrap) */
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
 }
 
 [hidden] {
@@ -73,7 +57,7 @@ h3 {
 }
 
 p,
-dd.spec-value {
+dd {
   text-wrap: pretty;
 }
 
@@ -101,23 +85,12 @@ button {
   cursor: pointer;
 }
 
-/* Mobile-native touch responsiveness (never put user-select: none on body) */
 button,
 a,
 [role="button"] {
   touch-action: manipulation;
 }
 
-button,
-[role="button"],
-.radio-pill span,
-.sys-chip {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-/* Prevent iOS Safari zoom on input focus without disabling pinch-zoom */
 @media (pointer: coarse) {
   input,
   textarea,
@@ -136,10 +109,10 @@ a {
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
-/* Skip link for keyboard & screen-reader users */
+/* Skip link for keyboard and screen-reader users */
 .skip-link {
   position: fixed;
   top: -100px;
@@ -158,7 +131,6 @@ a {
   top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
 }
 
-/* Screen-reader only utility */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -176,7 +148,7 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Respect prefers-reduced-motion: remove movement, keep gentle opacity fades */
+/* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -187,28 +159,17 @@ a {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 
-  .btn:active,
-  .case-study-link:active,
-  .schema-node:active,
-  .sys-nav-btn:active,
-  .sys-chip:active,
   .palette-dialog,
   .drawer-panel,
-  .toast {
+  .mobile-nav-panel {
     transform: none !important;
-  }
-
-  .palette-backdrop,
-  .drawer-backdrop {
-    transition: opacity 150ms ease !important;
   }
 }
 
-/* ==========================================================================
-   Print Stylesheet — Crisp Executive Summary for Recruiters Saving to PDF
-   ========================================================================== */
+/* Print Stylesheet — Clean one-page recruiter summary */
 @media print {
   @page {
     margin: 14mm;
@@ -218,38 +179,35 @@ a {
   [data-theme="dark"] {
     --bg: #ffffff;
     --surface: #ffffff;
-    --surface-subtle: #f5f7f9;
-    --border: #cfd7e0;
-    --border-strong: #9aa7b5;
-    --text: #11161d;
-    --text-muted: #4b5563;
-    --accent: #9a2819;
-    --accent-subtle: #fbece9;
-    --status-open: #16653e;
-    --status-open-bg: #e5f4ec;
+    --surface-subtle: #f4f4f5;
+    --border: #d4d4d8;
+    --border-strong: #a1a1aa;
+    --text: #18181b;
+    --text-secondary: #3f3f46;
+    --text-muted: #52525b;
+    --accent: #1d4ed8;
+    --accent-subtle: #eff6ff;
+    --status-open: #15803d;
+    --status-open-bg: #f0fdf4;
   }
 
   body {
     background: #ffffff !important;
-    color: #11161d !important;
-    font-size: 11pt;
+    color: #18181b !important;
+    font-size: 10.5pt;
     line-height: 1.45;
   }
 
   .syntax-canvas,
   .skip-link,
-  .topbar-nav,
-  .topbar-actions,
-  .scroll-progress,
+  .topbar-right,
+  .dev-toolbar,
   .mobile-nav-panel,
-  .footer-right,
+  .footer-links,
   .hero-ctas,
-  .project-actions,
-  .schema-toolbar,
-  .ticket-card,
+  .project-card-actions,
   .copy-inline-btn,
   #overlays-mount,
-  #app-toast,
   .sys-sidebar,
   .sys-bottom-nav,
   .sys-topbar-right {
@@ -259,34 +217,18 @@ a {
   .topbar {
     position: static;
     background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-bottom: 1px solid #cfd7e0;
+    border-bottom: 1px solid #d4d4d8;
   }
 
   .hero,
   .section {
-    padding-block: 16pt !important;
+    padding-block: 14pt !important;
   }
 
-  .project-row,
-  .schema-node,
-  .changelog-entry,
-  .contact-aside {
+  .project-card,
+  .timeline-item,
+  .contact-card {
     break-inside: avoid;
     page-break-inside: avoid;
-  }
-
-  .contact-layout {
-    grid-template-columns: 1fr !important;
-  }
-
-  .channel-link::after {
-    content: "";
-  }
-
-  .site-footer {
-    border-top: 1px solid #cfd7e0;
-    padding-block: 10pt;
   }
 }

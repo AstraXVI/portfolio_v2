@@ -1,6 +1,6 @@
-import { state, setState, shortcutLabel } from "./store.js";
-import { esc, isValidExternalUrl, copyWithFeedback } from "./render-default.js";
-import { openPalette, showToast } from "./render-palette.js";
+import { state, setState, shortcutLabel, announceStatus } from "./store.js";
+import { esc, isValidExternalUrl, shortUrlLabel, copyWithFeedback } from "./render-default.js";
+import { openPalette } from "./render-palette.js";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Overview", short: "Home" },
@@ -22,7 +22,7 @@ function getFilteredProjects(data) {
     const matchesStatus = activeStatus === "ALL" || p.status === activeStatus;
     const matchesQuery =
       !q ||
-      `${p.name} ${p.role} ${p.outcome} ${p.stack.join(" ")} ${p.status}`
+      `${p.name} ${p.role} ${p.result || p.outcome} ${p.stack.join(" ")} ${p.status}`
         .toLowerCase()
         .includes(q);
     return matchesStatus && matchesQuery;
@@ -35,15 +35,6 @@ function getStatusFilters(data) {
     if (p.status) set.add(p.status);
   });
   return ["ALL", ...Array.from(set)];
-}
-
-function shortUrlLabel(url) {
-  try {
-    const u = new URL(url);
-    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/$/, "")}`;
-  } catch (_) {
-    return url;
-  }
 }
 
 function renderOverviewTab(data) {
@@ -60,7 +51,7 @@ function renderOverviewTab(data) {
       <div class="sys-stat-card">
         <span class="sys-stat-label">Indexed Projects</span>
         <span class="sys-stat-value">${projects.length}</span>
-        <span class="sys-stat-sub">With system teardowns</span>
+        <span class="sys-stat-sub">With technical breakdowns</span>
       </div>
       <div class="sys-stat-card">
         <span class="sys-stat-label">Stack Layers</span>
@@ -68,7 +59,7 @@ function renderOverviewTab(data) {
         <span class="sys-stat-sub">${stackSchema.edges.length} mapped relations</span>
       </div>
       <div class="sys-stat-card">
-        <span class="sys-stat-label">Career Releases</span>
+        <span class="sys-stat-label">Career Roles</span>
         <span class="sys-stat-value">${experience.length}</span>
         <span class="sys-stat-sub">Latest: ${esc(experience[0]?.version || "—")}</span>
       </div>
@@ -76,14 +67,14 @@ function renderOverviewTab(data) {
 
     <div class="sys-panel">
       <div class="sys-panel-head">
-        <h2 class="sys-panel-title">Active Profile Summary (${esc(audienceCfg?.label || "Default")})</h2>
+        <h2 class="sys-panel-title">Active Profile Summary (${esc(audienceCfg?.label || "Recruiter")})</h2>
         <button type="button" class="btn" data-sys-goto="projects">Inspect Projects &rarr;</button>
       </div>
       <div class="sys-detail-body">
-        <p style="margin:0;font-family:var(--font-display);font-size:1.375rem;line-height:1.25">
+        <p class="sys-lead-statement">
           ${esc(audienceCfg?.valueStatement || profile.valueStatement)}
         </p>
-        ${audienceCfg?.heroNote ? `<p style="margin:0;color:var(--text-muted);font-size:var(--text-sm)">${esc(audienceCfg.heroNote)}</p>` : ""}
+        ${audienceCfg?.heroNote ? `<p class="sys-muted-note">${esc(audienceCfg.heroNote)}</p>` : ""}
       </div>
     </div>
 
@@ -96,13 +87,13 @@ function renderOverviewTab(data) {
         ${
           experience[0]
             ? `
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline">
+            <div class="sys-exp-row">
               <span class="version-id">${esc(experience[0].version)}</span>
               <span class="version-badge is-current">${esc(experience[0].tag)}</span>
               <strong>${esc(experience[0].role)}</strong>
-              <span style="color:var(--text-muted);font-size:var(--text-sm)">@ ${esc(experience[0].company)}</span>
+              <span class="sys-muted-note">@ ${esc(experience[0].company)}</span>
             </div>
-            <ul class="changelog-items" style="margin-top:8px">
+            <ul class="changelog-items">
               ${experience[0].changes
                 .map(
                   (c) => `
@@ -126,8 +117,8 @@ function renderProjectRowsHtml(rows) {
   if (!rows.length) {
     return `
       <tr>
-        <td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem">
-          <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <td colspan="5" class="sys-empty-cell">
+          <div class="sys-empty-stack">
             <span>No projects match the current filter.</span>
             <button type="button" class="btn" id="sys-reset-filters">Reset filters</button>
           </div>
@@ -145,20 +136,20 @@ function renderProjectRowsHtml(rows) {
         aria-selected="${p.id === selectedProjectId ? "true" : "false"}"
         tabindex="0"
       >
-        <td class="mono" style="color:var(--text-muted);font-size:var(--text-xs)">${esc(p.code)}</td>
+        <td class="mono sys-cell-muted">${esc(p.code)}</td>
         <td>
           <strong>${esc(p.name)}</strong>
-          <div style="font-size:var(--text-xs);color:var(--text-muted)">${esc(p.role)}</div>
+          <div class="sys-cell-sub">${esc(p.role)}</div>
         </td>
         <td>
           <span class="sys-status-badge ${p.status === "Production" ? "is-prod" : ""}">
             ${esc(p.status)}
           </span>
         </td>
-        <td class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">
+        <td class="mono sys-cell-muted">
           ${esc(p.stack.join(", "))}
         </td>
-        <td class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">${esc(p.year)}</td>
+        <td class="mono sys-cell-muted">${esc(p.year)}</td>
       </tr>
     `
     )
@@ -178,20 +169,20 @@ function renderInspectorHtml(selected) {
       <div class="sys-detail-body">
         <div>
           <div class="sys-detail-section-label">System</div>
-          <strong style="font-size:var(--text-h3)">${esc(selected.name)}</strong>
-          <div style="font-size:var(--text-xs);color:var(--text-muted)">${esc(selected.role)} · ${esc(selected.year)}</div>
+          <strong class="sys-inspector-name">${esc(selected.name)}</strong>
+          <div class="sys-cell-sub">${esc(selected.role)} · ${esc(selected.year)}</div>
         </div>
 
         <div>
           <div class="sys-detail-section-label">Outcome (${esc(state.audience)})</div>
-          <p style="margin:0;font-size:var(--text-sm)">
-            ${esc(selected.audienceOutcomes?.[state.audience] || selected.outcome)}
+          <p class="sys-inspector-text">
+            ${esc(selected.audienceOutcomes?.[state.audience] || selected.result || selected.outcome)}
           </p>
         </div>
 
         <div>
           <div class="sys-detail-section-label">Stack</div>
-          <ul class="tag-list" style="margin-top:4px">
+          <ul class="tag-list">
             ${selected.stack.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}
           </ul>
         </div>
@@ -201,7 +192,7 @@ function renderInspectorHtml(selected) {
             ? `
             <div>
               <div class="sys-detail-section-label">Data Entities (${selected.caseStudy.erd.length})</div>
-              <div class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">
+              <div class="mono sys-cell-muted">
                 ${selected.caseStudy.erd.map((t) => esc(t.table)).join(" · ")}
               </div>
             </div>
@@ -238,7 +229,7 @@ function renderProjectsTab(data) {
       <div class="sys-panel">
         <div class="sys-panel-head">
           <h2 class="sys-panel-title" id="sys-proj-count">Projects Table (${rows.length} / ${data.projects.length})</h2>
-          <span class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">Select row to inspect</span>
+          <span class="mono sys-cell-muted">Select row to inspect</span>
         </div>
 
         <div class="sys-filters">
@@ -247,7 +238,7 @@ function renderProjectsTab(data) {
             type="search"
             id="sys-proj-search"
             class="sys-search"
-            placeholder="Filter by name, role, or stack..."
+            placeholder="Filter by name, role, or stack"
             enterkeyhint="search"
             value="${esc(searchQuery)}"
           >
@@ -296,7 +287,7 @@ function renderStackTab(data) {
     <div class="sys-panel">
       <div class="sys-panel-head">
         <h2 class="sys-panel-title">Architecture Layers (${stackSchema.nodes.length})</h2>
-        <span class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">${stackSchema.edges.length} directed relations</span>
+        <span class="mono sys-cell-muted">${stackSchema.edges.length} directed relations</span>
       </div>
       <div class="sys-table-wrap">
         <table class="sys-table">
@@ -313,12 +304,12 @@ function renderStackTab(data) {
               .map(
                 (n) => `
                 <tr>
-                  <td class="mono" style="font-size:var(--text-xs);color:var(--accent)">${esc(n.layer)}</td>
+                  <td class="mono sys-cell-accent">${esc(n.layer)}</td>
                   <td><strong>${esc(n.title)}</strong></td>
-                  <td class="mono" style="font-size:var(--text-xs)">
+                  <td class="mono sys-cell-code">
                     ${n.items.map((i) => `${esc(i.name)} (${esc(i.role)})`).join("<br>")}
                   </td>
-                  <td class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">
+                  <td class="mono sys-cell-muted">
                     ${n.connectsTo.map((c) => esc(c.toUpperCase())).join(", ")}
                   </td>
                 </tr>
@@ -342,14 +333,14 @@ function renderChangelogTab(data) {
         ${data.experience
           .map(
             (e) => `
-            <div style="padding-bottom:var(--space-4);border-bottom:1px solid var(--border)">
-              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline">
+            <div class="sys-changelog-block">
+              <div class="sys-exp-row">
                 <span class="version-id">${esc(e.version)}</span>
                 <span class="version-badge ${e.tag === "CURRENT" ? "is-current" : ""}">${esc(e.tag)}</span>
                 <strong>${esc(e.role)}</strong>
-                <span style="color:var(--text-muted);font-size:var(--text-sm)">${esc(e.company)} · ${esc(e.period)}</span>
+                <span class="sys-muted-note">${esc(e.company)} · ${esc(e.period)}</span>
               </div>
-              <ul class="changelog-items" style="margin-top:10px">
+              <ul class="changelog-items">
                 ${e.changes
                   .map(
                     (c) => `
@@ -378,8 +369,8 @@ function renderContactTab(data) {
         <h2 class="sys-panel-title">Contact &amp; Direct Channels</h2>
       </div>
       <div class="sys-detail-body">
-        <p style="margin:0;font-size:var(--text-sm);color:var(--text-muted)">
-          ${esc(profile.availability.detail)}. Use the request ticket in the default view or reach out directly below.
+        <p class="sys-muted-note">
+          ${esc(profile.availability.detail)}.
         </p>
         <ul class="channel-list">
           <li class="channel-item is-stacked">
@@ -408,17 +399,11 @@ function renderContactTab(data) {
             <a class="channel-link" href="${esc(profile.resumeUrl)}" download="${esc(profile.resumeFilename)}">Download PDF</a>
           </li>
         </ul>
-        <div class="sys-detail-actions">
-          <button type="button" class="btn btn-primary" id="sys-open-ticket">Open Request Form</button>
-        </div>
       </div>
     </div>
   `;
 }
 
-/**
- * Patches ONLY the Projects table rows & inspector (no full-shell re-render, preserves input focus!).
- */
 function patchProjectsSubtree(data, scrollInspectorOnMobile = false) {
   const tbody = document.getElementById("sys-proj-tbody");
   const inspectorSlot = document.getElementById("sys-inspector-slot");
@@ -488,7 +473,7 @@ function renderActiveTabBody(data) {
   if (!bodyMount) return;
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
-  if (crumbEl) crumbEl.textContent = currentNav.label.toUpperCase();
+  if (crumbEl) crumbEl.textContent = currentNav.label;
 
   document.querySelectorAll("[data-sys-nav]").forEach((btn) => {
     const isCurrent = btn.getAttribute("data-sys-nav") === activeTab;
@@ -505,13 +490,6 @@ function renderActiveTabBody(data) {
     btn.addEventListener("click", () => {
       activeTab = btn.getAttribute("data-sys-goto");
       renderActiveTabBody(data);
-    });
-  });
-
-  bodyMount.querySelector("#sys-open-ticket")?.addEventListener("click", () => {
-    setState({ mode: "default" });
-    requestAnimationFrame(() => {
-      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
     });
   });
 
@@ -562,29 +540,24 @@ export function renderSystemShell(data) {
 
   if (!isSystem) {
     shellMounted = false;
-    main?.classList.remove("mode-enter");
-    void main?.offsetWidth;
-    main?.classList.add("mode-enter");
     return;
   }
 
-  // If shell is already mounted, update only dynamic labels & active body (no full-screen flash!)
   if (shellMounted && mount.querySelector(".sys-shell")) {
     const tagEl = mount.querySelector("#sys-brand-tag");
     const themeBtn = mount.querySelector("#sys-theme-btn");
     const mobileThemeBtn = mount.querySelector("#sys-mobile-theme-btn");
     const audSelect = mount.querySelector("#sys-audience-select");
 
-    if (tagEl) tagEl.textContent = `CONSOLE // ${state.audience.toUpperCase()}`;
+    if (tagEl) tagEl.textContent = `System console · ${state.audience}`;
     if (themeBtn) themeBtn.textContent = `Theme: ${state.theme === "dark" ? "Dark" : "Light"}`;
     if (mobileThemeBtn) {
       const label = state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
       mobileThemeBtn.setAttribute("aria-label", label);
-      mobileThemeBtn.title = label;
       mobileThemeBtn.innerHTML =
         state.theme === "dark"
-          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
-          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`;
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`;
     }
     if (audSelect) audSelect.value = state.audience;
     renderActiveTabBody(data);
@@ -594,18 +567,18 @@ export function renderSystemShell(data) {
   shellMounted = true;
 
   mount.innerHTML = `
-    <div class="sys-shell mode-enter">
+    <div class="sys-shell">
       <aside class="sys-sidebar" aria-label="System navigation">
         <div class="sys-brand">
           <div class="sys-brand-top">
             <span class="sys-brand-name">${esc(data.profile.name)}</span>
-            <span class="status-dot" title="${esc(data.profile.availability.status)}"></span>
+            <span class="status-dot" aria-hidden="true"></span>
           </div>
-          <span class="sys-brand-tag" id="sys-brand-tag">CONSOLE // ${esc(state.audience.toUpperCase())}</span>
+          <span class="sys-brand-tag" id="sys-brand-tag">System console · ${esc(state.audience)}</span>
         </div>
 
         <nav class="sys-nav">
-          <div class="sys-nav-label">Modules</div>
+          <div class="sys-nav-label">Sections</div>
           ${NAV_ITEMS.map((item) => {
             let count = "";
             if (item.id === "projects") count = data.projects.length;
@@ -626,8 +599,8 @@ export function renderSystemShell(data) {
         </nav>
 
         <div class="sys-sidebar-foot">
-          <a class="btn" href="${esc(data.profile.resumeUrl)}" target="_blank" rel="noopener noreferrer">Open Resume (PDF)</a>
-          <button type="button" class="btn" id="sys-palette-btn">Command Palette (${esc(shortcutLabel)})</button>
+          <a class="btn" href="${esc(data.profile.resumeUrl)}" download="${esc(data.profile.resumeFilename)}">Download Resume</a>
+          <button type="button" class="btn" id="sys-palette-btn">Commands (${esc(shortcutLabel)})</button>
           <button type="button" class="btn" id="sys-theme-btn">
             Theme: ${state.theme === "dark" ? "Dark" : "Light"}
           </button>
@@ -640,8 +613,8 @@ export function renderSystemShell(data) {
       <div class="sys-main" id="sys-main-content">
         <header class="sys-topbar">
           <div class="sys-breadcrumb">
-            <span class="sys-crumb-root">SYSTEM /</span>
-            <strong id="sys-crumb-label">OVERVIEW</strong>
+            <span class="sys-crumb-root">System /</span>
+            <strong id="sys-crumb-label">Overview</strong>
           </div>
           <div class="sys-topbar-right">
             <select class="audience-select" id="sys-audience-select" aria-label="Audience perspective">
@@ -652,18 +625,18 @@ export function renderSystemShell(data) {
                 )
                 .join("")}
             </select>
-            <a class="btn sys-mobile-only" href="${esc(data.profile.resumeUrl)}" target="_blank" rel="noopener noreferrer">Resume</a>
+            <a class="btn sys-mobile-only" href="${esc(data.profile.resumeUrl)}" download="${esc(data.profile.resumeFilename)}">Resume</a>
             <button type="button" class="btn sys-mobile-only" id="sys-mobile-palette-btn" aria-label="Open command palette">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"></circle>
                 <path d="m21 21-4.3-4.3"></path>
               </svg>
             </button>
-            <button type="button" class="btn sys-mobile-only" id="sys-mobile-theme-btn" aria-label="${state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}" title="${state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}">
+            <button type="button" class="btn sys-mobile-only" id="sys-mobile-theme-btn" aria-label="${state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}">
               ${
                 state.theme === "dark"
-                  ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
-                  : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`
+                  ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>`
+                  : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>`
               }
             </button>
             <button type="button" class="btn sys-mobile-only" data-exit-system>Exit</button>
@@ -698,7 +671,7 @@ export function renderSystemShell(data) {
   mount.querySelectorAll("[data-exit-system]").forEach((btn) => {
     btn.addEventListener("click", () => {
       setState({ mode: "default" });
-      showToast("Returned to default view");
+      announceStatus("Returned to page view");
     });
   });
 

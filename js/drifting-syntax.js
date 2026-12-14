@@ -1,76 +1,64 @@
 /**
- * Drifting Syntax — High-performance HTML5 Canvas background animation.
- *
- * Features:
- * - Organic multi-harmonic sine wave drift (ember-like upward float)
- * - 3D parallax depth tiers with pre-baked CSS `filter: blur()` sprites
- * - Global pointer repulsion with smooth quadratic falloff & phosphor glow
- * - Theme-aware syntax palettes synced with `data-theme` (dark / light)
- * - HiDPI scaling, responsive density, tab-visibility pause, reduced-motion support
+ * Drifting Syntax — Ambient HTML5 Canvas background reserved for Developer View.
+ * Inactive (zero CPU, hidden canvas) in the default recruiter-first view.
+ * Uses calm neutral + single-accent palette and honors prefers-reduced-motion.
  */
 
 const PALETTES = {
   dark: {
-    cyan: "#38bdf8",   // Operators, method chains, arrows
-    purple: "#a78bfa", // Keywords, PHP tags
-    yellow: "#facc15", // CLI commands, frameworks, functions
-    gray: "#94a3b8",   // Brackets, delimiters
-    minOpacity: 0.10,
-    maxOpacity: 0.30,
-    glowBoost: 0.52,
-    maxGlowOpacity: 0.84,
+    accent: "#60a5fa",
+    muted: "#94a3b8",
+    minOpacity: 0.04,
+    maxOpacity: 0.14,
+    glowBoost: 0.24,
+    maxGlowOpacity: 0.42,
   },
   light: {
-    cyan: "#0284c7",
-    purple: "#6d28d9",
-    yellow: "#b45309",
-    gray: "#475569",
-    minOpacity: 0.09,
-    maxOpacity: 0.24,
-    glowBoost: 0.42,
-    maxGlowOpacity: 0.68,
+    accent: "#1d4ed8",
+    muted: "#64748b",
+    minOpacity: 0.04,
+    maxOpacity: 0.12,
+    glowBoost: 0.20,
+    maxGlowOpacity: 0.34,
   },
 };
 
 const TOKENS = [
-  { text: "<?php",    tone: "purple" },
-  { text: "=>",       tone: "cyan"   },
-  { text: "$this->",  tone: "cyan"   },
-  { text: "artisan",  tone: "yellow" },
-  { text: "[]",       tone: "gray"   },
-  { text: "::class",  tone: "cyan"   },
-  { text: "Route::",  tone: "yellow" },
-  { text: "fn()",     tone: "purple" },
-  { text: "return",   tone: "purple" },
-  { text: "->",       tone: "cyan"   },
-  { text: "{}",       tone: "gray"   },
-  { text: "use",      tone: "purple" },
-  { text: "migrate",  tone: "yellow" },
-  { text: "SELECT",   tone: "yellow" },
-  { text: "===",      tone: "gray"   },
-  { text: "async",    tone: "purple" },
-  { text: "</>",      tone: "gray"   },
-  { text: "Eloquent", tone: "yellow" },
-  { text: "null",     tone: "cyan"   },
+  { text: "<?php",    tone: "accent" },
+  { text: "=>",       tone: "muted"  },
+  { text: "$this->",  tone: "muted"  },
+  { text: "artisan",  tone: "accent" },
+  { text: "[]",       tone: "muted"  },
+  { text: "::class",  tone: "muted"  },
+  { text: "Route::",  tone: "accent" },
+  { text: "fn()",     tone: "muted"  },
+  { text: "return",   tone: "muted"  },
+  { text: "->",       tone: "muted"  },
+  { text: "{}",       tone: "muted"  },
+  { text: "migrate",  tone: "accent" },
+  { text: "SELECT",   tone: "accent" },
+  { text: "===",      tone: "muted"  },
+  { text: "async",    tone: "muted"  },
+  { text: "</>",      tone: "muted"  },
+  { text: "Eloquent", tone: "accent" },
 ];
 
-// 4 optical depth-of-field tiers (back -> front) rendered via CSS `filter: blur()`
 const DEPTH_LAYERS = [
-  { fontSize: 11, blur: 2.6 }, // Far background (strongest depth-of-field blur)
-  { fontSize: 14, blur: 1.5 }, // Mid-far
-  { fontSize: 17, blur: 0.6 }, // Mid-near
-  { fontSize: 20, blur: 0.0 }, // Crisp foreground
+  { fontSize: 11, blur: 2.2 },
+  { fontSize: 14, blur: 1.2 },
+  { fontSize: 16, blur: 0.4 },
+  { fontSize: 18, blur: 0.0 },
 ];
 
 const CONFIG = {
   fontFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  minParticles: 28,
-  maxParticles: 78,
-  areaPerParticle: 25000,
-  repulsionRadius: 165,
-  repulsionStrength: 420,
-  velocityDamping: 3.4,
-  maxRepelSpeed: 240,
+  minParticles: 18,
+  maxParticles: 48,
+  areaPerParticle: 36000,
+  repulsionRadius: 150,
+  repulsionStrength: 340,
+  velocityDamping: 3.6,
+  maxRepelSpeed: 200,
 };
 
 function resolveTheme(theme) {
@@ -83,16 +71,18 @@ function resolveTheme(theme) {
 export function initDriftingSyntax(initialTheme) {
   const canvas = document.getElementById("syntax-canvas");
   if (!canvas) {
-    return { setTheme() {}, destroy() {} };
+    return { setTheme() {}, setActive() {}, destroy() {} };
   }
 
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) {
-    return { setTheme() {}, destroy() {} };
+    return { setTheme() {}, setActive() {}, destroy() {} };
   }
 
   let currentTheme = resolveTheme(initialTheme);
   let palette = PALETTES[currentTheme];
+  let isActive = false;
+  let listenersBound = false;
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -117,7 +107,7 @@ export function initDriftingSyntax(initialTheme) {
     const mCtx = measureCanvas.getContext("2d");
 
     spriteCache = TOKENS.map((token) => {
-      const color = palette[token.tone] || palette.gray;
+      const color = palette[token.tone] || palette.muted;
       return DEPTH_LAYERS.map((layer) => {
         const font = `500 ${layer.fontSize}px ${CONFIG.fontFamily}`;
         mCtx.font = font;
@@ -161,7 +151,6 @@ export function initDriftingSyntax(initialTheme) {
     );
     const tokenIndex = Math.floor(Math.random() * TOKENS.length);
     const scale = 0.92 + Math.random() * 0.16;
-
     const sprite = spriteCache[tokenIndex][layerIndex];
     const marginY = sprite.height * scale * 0.6 + 20;
 
@@ -172,18 +161,12 @@ export function initDriftingSyntax(initialTheme) {
       scale,
       x: Math.random() * width,
       y: spawnAtBottom ? height + marginY : Math.random() * height,
-
-      // Parallax speed (distant = slower, closer = faster)
-      riseSpeed: 9 + z * 23,
-
-      // Multi-harmonic sine wander parameters
-      swayAmp: 7 + z * 15,
-      swayFreq1: 0.22 + Math.random() * 0.30,
-      swayFreq2: 0.55 + Math.random() * 0.45,
+      riseSpeed: 8 + z * 18,
+      swayAmp: 6 + z * 12,
+      swayFreq1: 0.22 + Math.random() * 0.28,
+      swayFreq2: 0.52 + Math.random() * 0.40,
       phase1: Math.random() * Math.PI * 2,
       phase2: Math.random() * Math.PI * 2,
-
-      // Repulsion velocity & illumination
       vx: 0,
       vy: 0,
       glow: 0,
@@ -197,12 +180,10 @@ export function initDriftingSyntax(initialTheme) {
 
   function syncParticles() {
     const desired = targetParticleCount();
-
     if (particles.length < desired) {
       while (particles.length < desired) {
         particles.push(createParticle(false));
       }
-      // Painter's order: draw far blurred glyphs behind crisp foreground glyphs
       particles.sort((a, b) => a.z - b.z);
     } else if (particles.length > desired) {
       const step = particles.length / desired;
@@ -222,17 +203,14 @@ export function initDriftingSyntax(initialTheme) {
       const p = particles[i];
       const sprite = spriteCache[p.tokenIndex][p.layerIndex];
 
-      // 1. Organic wandering upward drift using layered sine waves
       const organicVx =
         Math.sin(elapsed * p.swayFreq1 + p.phase1) * p.swayAmp +
         Math.cos(elapsed * p.swayFreq2 + p.phase2) * (p.swayAmp * 0.42);
       const verticalBob =
-        Math.sin(elapsed * p.swayFreq2 + p.phase2) * (2.5 + p.z * 4.5);
+        Math.sin(elapsed * p.swayFreq2 + p.phase2) * (2.2 + p.z * 4.0);
       const organicVy = -(p.riseSpeed + verticalBob);
 
-      // 2. Global cursor repulsion & temporary illumination
       let targetGlow = 0;
-
       if (mouse.active) {
         const dx = p.x - mouse.x;
         const dy = p.y - mouse.y;
@@ -262,15 +240,12 @@ export function initDriftingSyntax(initialTheme) {
       p.vx *= damping;
       p.vy *= damping;
 
-      // Fast glow attack, gentle phosphor-like decay
-      const glowRate = targetGlow > p.glow ? 11 : 3.0;
+      const glowRate = targetGlow > p.glow ? 10 : 3.0;
       p.glow += (targetGlow - p.glow) * (1 - Math.exp(-glowRate * dt));
 
-      // 3. Integrate motion
       p.x += (organicVx + p.vx) * dt;
       p.y += (organicVy + p.vy) * dt;
 
-      // 4. Seamless viewport edge wrapping
       const marginX = sprite.width * p.scale * 0.6 + 24;
       const marginY = sprite.height * p.scale * 0.6 + 24;
 
@@ -293,7 +268,6 @@ export function initDriftingSyntax(initialTheme) {
 
   function render() {
     ctx.clearRect(0, 0, width, height);
-
     const opacitySpan = palette.maxOpacity - palette.minOpacity;
 
     for (let i = 0; i < particles.length; i++) {
@@ -321,6 +295,10 @@ export function initDriftingSyntax(initialTheme) {
   }
 
   function tick(timestamp) {
+    if (!isActive || prefersReducedMotion) {
+      rafId = null;
+      return;
+    }
     if (!lastTimestamp) lastTimestamp = timestamp;
     const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
     lastTimestamp = timestamp;
@@ -333,6 +311,7 @@ export function initDriftingSyntax(initialTheme) {
   }
 
   function resize() {
+    if (!isActive) return;
     const nextWidth = window.innerWidth;
     const nextHeight = window.innerHeight;
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -351,14 +330,11 @@ export function initDriftingSyntax(initialTheme) {
     }
 
     syncParticles();
-
-    if (prefersReducedMotion) {
-      render();
-    }
+    render();
   }
 
   function start() {
-    if (rafId !== null || prefersReducedMotion) return;
+    if (!isActive || rafId !== null || prefersReducedMotion) return;
     lastTimestamp = 0;
     rafId = requestAnimationFrame(tick);
   }
@@ -370,18 +346,6 @@ export function initDriftingSyntax(initialTheme) {
     }
   }
 
-  function setTheme(theme) {
-    const nextTheme = resolveTheme(theme);
-    if (nextTheme === currentTheme) return;
-    currentTheme = nextTheme;
-    palette = PALETTES[currentTheme];
-    buildSpriteCache();
-    if (prefersReducedMotion) {
-      render();
-    }
-  }
-
-  // Event handlers
   const onPointerMove = (e) => {
     mouse.x = e.clientX;
     mouse.y = e.clientY;
@@ -389,9 +353,7 @@ export function initDriftingSyntax(initialTheme) {
   };
 
   const onPointerOut = (e) => {
-    if (!e.relatedTarget) {
-      mouse.active = false;
-    }
+    if (!e.relatedTarget) mouse.active = false;
   };
 
   const onBlur = () => {
@@ -400,61 +362,103 @@ export function initDriftingSyntax(initialTheme) {
 
   const onResize = () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(resize, 100);
+    resizeTimer = setTimeout(resize, 120);
   };
 
   const onVisibilityChange = () => {
-    if (document.hidden) {
-      stop();
-    } else {
-      start();
-    }
+    if (!isActive) return;
+    if (document.hidden) stop();
+    else start();
   };
 
   const onReducedMotionChange = (e) => {
     prefersReducedMotion = e.matches;
+    if (!isActive) return;
     if (prefersReducedMotion) {
       stop();
-      render();
+      ctx.clearRect(0, 0, width, height);
+      canvas.hidden = true;
     } else {
+      canvas.hidden = false;
+      resize();
       start();
     }
   };
 
-  window.addEventListener("pointermove", onPointerMove, { passive: true });
-  window.addEventListener("pointerout", onPointerOut, { passive: true });
-  window.addEventListener("blur", onBlur);
-  window.addEventListener("resize", onResize);
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  reducedMotionQuery.addEventListener("change", onReducedMotionChange);
-
-  // Re-bake sprites once IBM Plex Mono finishes loading
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      if (!canvas.isConnected) return;
-      buildSpriteCache();
-      if (prefersReducedMotion) render();
-    });
+  function bindListeners() {
+    if (listenersBound) return;
+    listenersBound = true;
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerout", onPointerOut, { passive: true });
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    reducedMotionQuery.addEventListener("change", onReducedMotionChange);
   }
 
-  resize();
-  if (prefersReducedMotion) {
-    render();
-  } else {
+  function unbindListeners() {
+    if (!listenersBound) return;
+    listenersBound = false;
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerout", onPointerOut);
+    window.removeEventListener("blur", onBlur);
+    window.removeEventListener("resize", onResize);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    reducedMotionQuery.removeEventListener("change", onReducedMotionChange);
+  }
+
+  function setActive(enabled) {
+    const next = Boolean(enabled);
+    if (next === isActive) return;
+    isActive = next;
+
+    if (!isActive) {
+      stop();
+      clearTimeout(resizeTimer);
+      unbindListeners();
+      ctx.clearRect(0, 0, width, height);
+      canvas.hidden = true;
+      return;
+    }
+
+    bindListeners();
+    if (prefersReducedMotion) {
+      canvas.hidden = true;
+      return;
+    }
+
+    canvas.hidden = false;
+    resize();
     start();
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!isActive || !canvas.isConnected) return;
+        buildSpriteCache();
+        render();
+      });
+    }
   }
+
+  function setTheme(theme) {
+    const nextTheme = resolveTheme(theme);
+    if (nextTheme === currentTheme) return;
+    currentTheme = nextTheme;
+    palette = PALETTES[currentTheme];
+    if (isActive && !prefersReducedMotion) {
+      buildSpriteCache();
+      render();
+    }
+  }
+
+  // Stay completely dormant on default recruiter view
+  canvas.hidden = true;
 
   return {
     setTheme,
+    setActive,
     destroy() {
-      stop();
-      clearTimeout(resizeTimer);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerout", onPointerOut);
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      reducedMotionQuery.removeEventListener("change", onReducedMotionChange);
+      setActive(false);
     },
   };
 }

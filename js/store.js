@@ -1,6 +1,6 @@
 /**
- * Lightweight reactive state store shared across default view,
- * command palette, system shell, and case-study drawer.
+ * Lightweight reactive state store shared across the default recruiter view,
+ * developer toolbar, command palette, system console, and case-study drawer.
  */
 
 const listeners = new Set();
@@ -24,8 +24,9 @@ export const shortcutLabel = isMac ? "⌘K" : "Ctrl K";
 export const state = {
   data: null,
   theme: getInitialTheme(),
-  audience: "recruiter", // recruiter | client | developer
-  mode: "default",       // default | system
+  devView: false,         // false = recruiter-first default | true = developer view unlocked
+  audience: "recruiter",  // recruiter | client | developer
+  mode: "default",        // default | system
   paletteOpen: false,
   activeCaseStudyId: null,
   selectedSchemaNode: null,
@@ -39,7 +40,7 @@ export function setState(patch) {
     document.documentElement.setAttribute("data-theme", state.theme);
     const metaTheme = document.getElementById("meta-theme-color");
     if (metaTheme) {
-      metaTheme.setAttribute("content", state.theme === "dark" ? "#0f1216" : "#f4f6f8");
+      metaTheme.setAttribute("content", state.theme === "dark" ? "#111315" : "#fafafa");
     }
     try {
       localStorage.setItem("portfolio_theme", state.theme);
@@ -54,6 +55,18 @@ export function setState(patch) {
 export function subscribe(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/**
+ * Announces short status messages to screen readers without visual popups.
+ */
+export function announceStatus(message) {
+  const el = document.getElementById("sr-status");
+  if (!el) return;
+  el.textContent = "";
+  requestAnimationFrame(() => {
+    el.textContent = message;
+  });
 }
 
 /**
