@@ -729,16 +729,32 @@ html.motion-ready #theme-toggle svg {
 }
 
 /* --------------------------------------------------------------------------
-   7. Static Halftone Backdrop Textures (Hero & Developer Stack Map)
+   7. Halftone Backdrop Textures (Interactive Wave in Hero + Stack Map)
    -------------------------------------------------------------------------- */
 .hero {
   position: relative;
   isolation: isolate;
+  overflow: clip;
 }
 
 .hero > .container {
   position: relative;
   z-index: 1;
+}
+
+.hero-halftone-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 650ms var(--ease);
+}
+
+.hero.has-live-halftone .hero-halftone-canvas {
+  opacity: 1;
 }
 
 .hero::before {
@@ -747,6 +763,7 @@ html.motion-ready #theme-toggle svg {
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  transition: opacity 500ms var(--ease);
   background-image:
     radial-gradient(circle, var(--ht-dot-backdrop) 1.25px, transparent 1.4px),
     radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent) 0.95px, transparent 1.1px);
@@ -764,6 +781,10 @@ html.motion-ready #theme-toggle svg {
     rgba(0, 0, 0, 0.28) 48%,
     transparent 78%
   );
+}
+
+.hero.has-live-halftone::before {
+  opacity: 0;
 }
 
 .schema-canvas {
@@ -846,6 +867,14 @@ html.motion-ready #theme-toggle svg {
     transition: none !important;
   }
 
+  .hero-halftone-canvas {
+    display: none !important;
+  }
+
+  .hero.has-live-halftone::before {
+    opacity: 1 !important;
+  }
+
   .copy-swap-out,
   .copy-swap-in,
   .copy-check-path {
@@ -895,6 +924,7 @@ html.motion-ready #theme-toggle svg {
 
 @media print {
   .hero::before,
+  .hero-halftone-canvas,
   .project-card[data-project-id]::before,
   .contact-card::before,
   .asm-wireframe,
