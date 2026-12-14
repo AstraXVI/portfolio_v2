@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Base Reset, Browser Surfaces, Mobile-Native Platform Layer & Accessibility
+   Base Reset, Browser Surfaces, Accessibility & Print Styles
    ========================================================================== */
 
 *,
@@ -42,7 +42,6 @@ body {
   display: block;
 }
 
-/* Themed browser surfaces (selection, scrollbars, typographic wrap) */
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);
@@ -77,12 +76,6 @@ dd.spec-value {
   text-wrap: pretty;
 }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--text-muted);
-  opacity: 1;
-}
-
 img,
 svg {
   display: block;
@@ -101,7 +94,6 @@ button {
   cursor: pointer;
 }
 
-/* Mobile-native touch responsiveness (never put user-select: none on body) */
 button,
 a,
 [role="button"] {
@@ -109,21 +101,10 @@ a,
 }
 
 button,
-[role="button"],
-.radio-pill span,
-.sys-chip {
+[role="button"] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-/* Prevent iOS Safari zoom on input focus without disabling pinch-zoom */
-@media (pointer: coarse) {
-  input,
-  textarea,
-  select {
-    font-size: 16px;
-  }
 }
 
 a {
@@ -132,14 +113,12 @@ a {
   text-underline-offset: 3px;
 }
 
-/* Visible keyboard focus */
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 2px;
 }
 
-/* Skip link for keyboard & screen-reader users */
 .skip-link {
   position: fixed;
   top: -100px;
@@ -158,7 +137,6 @@ a {
   top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
 }
 
-/* Screen-reader only utility */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -176,7 +154,6 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Respect prefers-reduced-motion: remove movement, keep gentle opacity fades */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -191,23 +168,18 @@ a {
 
   .btn:active,
   .case-study-link:active,
-  .schema-node:active,
-  .sys-nav-btn:active,
-  .sys-chip:active,
-  .palette-dialog,
   .drawer-panel,
   .toast {
     transform: none !important;
   }
 
-  .palette-backdrop,
   .drawer-backdrop {
     transition: opacity 150ms ease !important;
   }
 }
 
 /* ==========================================================================
-   Print Stylesheet — Crisp Executive Summary for Recruiters Saving to PDF
+   Print Stylesheet — Clean Executive Summary for Recruiters Saving to PDF
    ========================================================================== */
 @media print {
   @page {
@@ -245,14 +217,10 @@ a {
   .footer-right,
   .hero-ctas,
   .project-actions,
-  .schema-toolbar,
-  .ticket-card,
   .copy-inline-btn,
+  .contact-primary-actions,
   #overlays-mount,
-  #app-toast,
-  .sys-sidebar,
-  .sys-bottom-nav,
-  .sys-topbar-right {
+  #app-toast {
     display: none !important;
   }
 
@@ -270,19 +238,12 @@ a {
   }
 
   .project-row,
-  .schema-node,
-  .changelog-entry,
+  .skill-card,
+  .exp-entry,
+  .contact-primary-card,
   .contact-aside {
     break-inside: avoid;
     page-break-inside: avoid;
-  }
-
-  .contact-layout {
-    grid-template-columns: 1fr !important;
-  }
-
-  .channel-link::after {
-    content: "";
   }
 
   .site-footer {

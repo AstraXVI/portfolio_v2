@@ -11,24 +11,24 @@
 
 const PALETTES = {
   dark: {
-    cyan: "#38bdf8",   // Operators, method chains, arrows
-    purple: "#a78bfa", // Keywords, PHP tags
-    yellow: "#facc15", // CLI commands, frameworks, functions
-    gray: "#94a3b8",   // Brackets, delimiters
-    minOpacity: 0.10,
-    maxOpacity: 0.30,
-    glowBoost: 0.52,
-    maxGlowOpacity: 0.84,
+    cyan: "#64748b",   // Cool slate — operators, arrows
+    purple: "#8091a7", // Muted slate — keywords, PHP tags
+    yellow: "#f06a56", // Soft accent vermilion — framework/CLI tokens
+    gray: "#4b5a6e",   // Deep slate — brackets, delimiters
+    minOpacity: 0.04,
+    maxOpacity: 0.13,
+    glowBoost: 0.14,
+    maxGlowOpacity: 0.28,
   },
   light: {
-    cyan: "#0284c7",
-    purple: "#6d28d9",
-    yellow: "#b45309",
-    gray: "#475569",
-    minOpacity: 0.09,
-    maxOpacity: 0.24,
-    glowBoost: 0.42,
-    maxGlowOpacity: 0.68,
+    cyan: "#64748b",
+    purple: "#475569",
+    yellow: "#b83220",
+    gray: "#94a3b8",
+    minOpacity: 0.04,
+    maxOpacity: 0.11,
+    glowBoost: 0.11,
+    maxGlowOpacity: 0.22,
   },
 };
 
@@ -64,13 +64,13 @@ const DEPTH_LAYERS = [
 
 const CONFIG = {
   fontFamily: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  minParticles: 28,
-  maxParticles: 78,
-  areaPerParticle: 25000,
-  repulsionRadius: 165,
-  repulsionStrength: 420,
-  velocityDamping: 3.4,
-  maxRepelSpeed: 240,
+  minParticles: 12,
+  maxParticles: 40,
+  areaPerParticle: 42000,
+  repulsionRadius: 145,
+  repulsionStrength: 260,
+  velocityDamping: 3.6,
+  maxRepelSpeed: 180,
 };
 
 function resolveTheme(theme) {

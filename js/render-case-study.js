@@ -8,7 +8,6 @@ import {
   esc,
   isValidExternalUrl,
   copyWithFeedback,
-  prefillContactForProject,
 } from "./render-default.js";
 
 let lastFocusedEl = null;
@@ -139,13 +138,13 @@ function ensureDrawerDom() {
   });
 
   panel.addEventListener("keydown", (e) => {
-    if (state.activeCaseStudyId && !state.paletteOpen) {
+    if (state.activeCaseStudyId) {
       handleDialogFocusTrap(panel, e);
     }
   });
 
   document.addEventListener("keydown", (e) => {
-    if (!state.activeCaseStudyId || state.paletteOpen) return;
+    if (!state.activeCaseStudyId) return;
     if (e.key === "Escape") {
       e.preventDefault();
       closeCaseStudy();
@@ -220,7 +219,7 @@ function wrapSvgLines(text, maxChars) {
 }
 
 /**
- * Renders a crisp theme-aware inline SVG pipeline schematic from cs.architecture strings.
+ * Renders a theme-aware inline SVG pipeline diagram from cs.architecture strings.
  */
 function renderArchitectureSvg(steps = []) {
   if (!steps.length) return "";
@@ -247,7 +246,6 @@ function renderArchitectureSvg(steps = []) {
     const boxW = usableW / count;
     const maxChars = count >= 3 ? 20 : 30;
 
-    // Vertical flow connector from previous row
     if (rowIdx > 0) {
       const midX = padX + boxW / 2;
       nodesSvg += `
@@ -376,20 +374,15 @@ export function renderCaseStudyDrawer(data) {
     return;
   }
 
-  // Respect active audience ordering in prev/next pager
-  const order = data.audiences?.[state.audience]?.projectOrder;
-  const orderedProjects = order
-    ? order.map((id) => data.projects.find((p) => p.id === id)).filter(Boolean)
-    : data.projects;
-
-  const idx = orderedProjects.findIndex((p) => p.id === projectId);
-  const project = orderedProjects[idx] || data.projects.find((p) => p.id === projectId);
+  const projects = data.projects || [];
+  const idx = projects.findIndex((p) => p.id === projectId);
+  const project = projects[idx];
   if (!project || !project.caseStudy) return;
 
   const cs = project.caseStudy;
   const safeIdx = idx >= 0 ? idx : 0;
-  const prevProject = orderedProjects[(safeIdx - 1 + orderedProjects.length) % orderedProjects.length];
-  const nextProject = orderedProjects[(safeIdx + 1) % orderedProjects.length];
+  const prevProject = projects[(safeIdx - 1 + projects.length) % projects.length];
+  const nextProject = projects[(safeIdx + 1) % projects.length];
   currentPrevId = prevProject?.id || null;
   currentNextId = nextProject?.id || null;
 
@@ -434,11 +427,14 @@ export function renderCaseStudyDrawer(data) {
       : "";
   pendingDirection = null;
 
+  const emailAddress = data.profile?.contact?.email || "";
+  const mailtoProject = `mailto:${encodeURIComponent(emailAddress)}?subject=${encodeURIComponent(`Question about ${project.name}`)}`;
+
   content.innerHTML = `
     <header class="drawer-head">
       <div class="drawer-head-meta">
-        <span class="mono">${esc(project.code)} · ${esc(project.year)}</span>
-        <span class="sys-status-badge ${project.status === "Production" ? "is-prod" : ""}">
+        <span class="mono">${esc(project.year)}</span>
+        <span class="project-status ${project.status === "Production" ? "is-prod" : ""}">
           ${esc(project.status)}
         </span>
       </div>
@@ -448,7 +444,7 @@ export function renderCaseStudyDrawer(data) {
           class="btn btn-ghost drawer-copy-btn"
           id="drawer-copy-link"
           data-copy-default="Copy link"
-          aria-label="Copy shareable link to ${esc(project.name)} teardown"
+          aria-label="Copy shareable link to ${esc(project.name)} case study"
         ><span class="copy-btn-label">Copy link</span></button>
         <button type="button" class="btn" id="drawer-close-btn" aria-label="Close case study">
           Close <kbd class="kbd kbd-pointer-only">ESC</kbd>
@@ -461,7 +457,7 @@ export function renderCaseStudyDrawer(data) {
       <div class="drawer-hero">
         <h2 class="drawer-title" id="drawer-title">${esc(project.name)}</h2>
         <p class="drawer-role">${esc(project.role)}</p>
-        <p class="drawer-summary">${esc(project.audienceOutcomes?.[state.audience] || project.outcome)}</p>
+        <p class="drawer-summary">${esc(project.outcome)}</p>
         <div class="drawer-hero-bar">
           <ul class="tag-list" style="margin:0">
             ${project.stack.map((t) => `<li class="tag">${esc(t)}</li>`).join("")}
@@ -470,16 +466,16 @@ export function renderCaseStudyDrawer(data) {
             hasExtLinks
               ? `<div class="project-ext-links">
                   ${liveUrl ? `<a href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer">Live &nearr;</a>` : ""}
-                  ${repoUrl ? `<a href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer">Repo &nearr;</a>` : ""}
+                  ${repoUrl ? `<a href="${esc(repoUrl)}" target="_blank" rel="noopener noreferrer">Code &nearr;</a>` : ""}
                 </div>`
               : ""
           }
         </div>
         <nav class="drawer-toc" aria-label="Case study sections">
           <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-problem">01 Problem</button>
-          <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-erd">02 ERD</button>
-          <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-arch">03 Arch</button>
-          <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-adr">04 ADRs</button>
+          <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-erd">02 Data Model</button>
+          <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-arch">03 How It Works</button>
+          <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-adr">04 Key Decisions</button>
           <button type="button" class="drawer-toc-btn" data-cs-scroll="cs-sec-outcome">05 Outcome</button>
         </nav>
       </div>
@@ -490,18 +486,18 @@ export function renderCaseStudyDrawer(data) {
         <p class="cs-prose">${esc(cs.problem)}</p>
       </section>
 
-      <!-- 02. Data Model / ERD -->
+      <!-- 02. Data Model -->
       <section class="cs-section" id="cs-sec-erd">
         <div class="cs-heading-row">
-          <h3 class="cs-heading"><span class="mono">02</span> Data Model / ERD</h3>
-          ${hasResolvedFk ? `<span class="cs-micro-hint">Hover or focus an FK to trace its target table</span>` : ""}
+          <h3 class="cs-heading"><span class="mono">02</span> Data Model</h3>
+          ${hasResolvedFk ? `<span class="cs-micro-hint">Hover a foreign key to highlight its linked table</span>` : ""}
         </div>
         <div class="erd-grid">${erdCardsHtml}</div>
       </section>
 
-      <!-- 03. Architecture -->
+      <!-- 03. How It Works -->
       <section class="cs-section" id="cs-sec-arch">
-        <h3 class="cs-heading"><span class="mono">03</span> Architecture Flow</h3>
+        <h3 class="cs-heading"><span class="mono">03</span> How It Works</h3>
         ${renderArchitectureSvg(cs.architecture)}
         <ol class="arch-list">
           ${cs.architecture
@@ -549,10 +545,10 @@ export function renderCaseStudyDrawer(data) {
       </section>
 
       <div class="cs-inquire-bar">
-        <span class="cs-inquire-text">Hiring for a similar system or want to walk through this architecture?</span>
-        <button type="button" class="btn btn-primary" id="drawer-inquire-btn">
-          Inquire about ${esc(project.name)}
-        </button>
+        <span class="cs-inquire-text">Hiring for a similar role or want to walk through this project?</span>
+        <a class="btn btn-primary" href="${esc(mailtoProject)}">
+          Email about ${esc(project.name)}
+        </a>
       </div>
 
       <nav class="drawer-pager" aria-label="Other case studies">
@@ -560,7 +556,7 @@ export function renderCaseStudyDrawer(data) {
           &larr; ${esc(prevProject.name)}
         </button>
         <span class="mono" style="font-size:var(--text-xs);color:var(--text-muted)">
-          ${safeIdx + 1} / ${orderedProjects.length}
+          ${safeIdx + 1} / ${projects.length}
         </span>
         <button type="button" class="btn" data-cs-jump="${esc(nextProject.id)}" data-cs-dir="next">
           ${esc(nextProject.name)} &rarr;
@@ -593,14 +589,6 @@ export function renderCaseStudyDrawer(data) {
     copyWithFeedback(e.currentTarget, shareUrl, `Copied link to ${project.name}`);
   });
 
-  content.querySelector("#drawer-inquire-btn")?.addEventListener("click", () => {
-    closeCaseStudy({ skipHistoryBack: true, skipRestoreFocus: true });
-    if (state.mode !== "default") {
-      setState({ mode: "default" });
-    }
-    requestAnimationFrame(() => prefillContactForProject(project));
-  });
-
   content.querySelectorAll("[data-cs-scroll]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.getAttribute("data-cs-scroll");
@@ -612,7 +600,6 @@ export function renderCaseStudyDrawer(data) {
     });
   });
 
-  // Interactive ERD FK -> target table highlighting
   const highlightFk = (fieldEl, active) => {
     const target = fieldEl.getAttribute("data-fk-target");
     content.querySelectorAll(".erd-card.is-fk-target").forEach((c) => c.classList.remove("is-fk-target"));

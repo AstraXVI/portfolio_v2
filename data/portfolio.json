@@ -1,19 +1,21 @@
 {
   "profile": {
     "name": "Jhon Paolo Gaita",
-    "title": "Full-Stack Systems Developer",
+    "title": "Full-Stack Web Developer",
+    "targetRole": "Junior / Mid Full-Stack Developer",
     "location": "Manila, PH (UTC+8)",
     "availability": {
       "status": "Open to work",
-      "detail": "Available for Junior/Mid full-time roles & select Q2 freelance",
+      "detail": "Available for Junior/Mid full-time Full-Stack roles & select freelance projects",
       "isOpen": true
     },
-    "valueStatement": "I design and build reliable web systems, internal tools, and data-heavy interfaces that teams can operate without friction.",
+    "headline": "Full-Stack Web Developer building reliable web apps, internal tools, and API integrations.",
+    "summary": "3+ years shipping production web software across backend APIs, relational databases, and clean user interfaces. Ready for Junior/Mid Full-Stack Developer roles.",
     "summaryFacts": [
-      { "label": "Focus", "value": "Laravel, SAP Integration (API), jQuery, MySQL, Design Systems" },
+      { "label": "Core Stack", "value": "Laravel, SAP Integration (API), jQuery, MySQL, Design Systems" },
       { "label": "Experience", "value": "3+ years shipping production web software" },
-      { "label": "Location", "value": "Manila, PH · Remote-friendly" },
-      { "label": "Response", "value": "Within 24 hours" }
+      { "label": "Target Role", "value": "Junior / Mid Full-Stack Developer" },
+      { "label": "Location", "value": "Manila, PH (UTC+8) · Remote & On-site" }
     ],
     "resumeUrl": "assets/resume.pdf",
     "resumeFilename": "Jhon-Paolo-Gaita-Resume.pdf",
@@ -21,43 +23,18 @@
       "email": "jhonpaologaita16@gmail.com",
       "github": "https://github.com/AstraXVI",
       "linkedin": "https://linkedin.com/in/jpgaita",
-      "website": "https://astraxvi.github.io/portfolio/"
-    }
-  },
-  "audiences": {
-    "recruiter": {
-      "label": "Recruiter",
-      "valueStatement": "I design and build reliable web systems, internal tools, and data-heavy interfaces that teams can operate without friction.",
-      "heroNote": "3+ years building production web systems, API integrations, and internal tools. Ready for Junior/Mid Full-Stack Developer roles.",
-      "projectOrder": ["ledger-ops", "dispatch-grid", "schema-doc"]
-    },
-    "client": {
-      "label": "Client",
-      "valueStatement": "I turn messy operational spreadsheets and slow legacy workflows into fast, maintainable web applications.",
-      "heroNote": "Fixed-scope engagements from architecture spec to production handoff. Clear weekly demos and zero agency overhead.",
-      "projectOrder": ["dispatch-grid", "ledger-ops", "schema-doc"]
-    },
-    "developer": {
-      "label": "Developer",
-      "valueStatement": "I build boringly dependable web systems—strict schemas, predictable state machines, and zero-bloat UI.",
-      "heroNote": "Preferring PostgreSQL constraints over app-layer prayer, explicit state transitions, and measurable latency budgets.",
-      "projectOrder": ["schema-doc", "ledger-ops", "dispatch-grid"]
+      "website": "https://astraxvi.github.io/portfolio/",
+      "responseTime": "Usually replies within 24 hours"
     }
   },
   "projects": [
     {
       "id": "ledger-ops",
-      "code": "PRJ-01",
       "name": "LedgerOps",
       "year": "2025",
       "status": "Production",
       "role": "Lead Full-Stack Engineer",
-      "outcome": "Replaced a 4-spreadsheet monthly reconciliation workflow with an auditable double-entry web ledger used daily by finance and ops.",
-      "audienceOutcomes": {
-        "recruiter": "Owned end-to-end architecture and frontend delivery for an internal double-entry reconciliation platform used daily by finance and operations.",
-        "client": "Eliminated manual CSV reconciliation across four spreadsheets and gave finance a single audit-ready workspace.",
-        "developer": "Implemented an append-only ledger schema in PostgreSQL with idempotent ingestion workers and keyboard-first reconciliation tables."
-      },
+      "outcome": "Replaced a 4-spreadsheet monthly reconciliation workflow with an auditable double-entry web ledger used daily by finance and operations.",
       "stack": ["TypeScript", "PostgreSQL", "Node.js", "REST API"],
       "links": {
         "live": null,
@@ -107,17 +84,11 @@
     },
     {
       "id": "dispatch-grid",
-      "code": "PRJ-02",
       "name": "DispatchGrid",
       "year": "2024",
       "status": "Production",
       "role": "Full-Stack Engineer",
       "outcome": "Built a real-time field-routing console that keeps dispatchers and mobile technicians synchronized over unreliable cellular connections.",
-      "audienceOutcomes": {
-        "recruiter": "Designed and shipped a live job-dispatch workspace and offline-tolerant sync layer for a regional field-service operations team.",
-        "client": "Gave dispatchers live job visibility and stopped field technicians from losing job notes when working in low-signal areas.",
-        "developer": "Built an SSE event stream backed by PostgreSQL LISTEN/NOTIFY with optimistic client mutations and conflict-safe outbox replay."
-      },
       "stack": ["Go", "TypeScript", "PostgreSQL", "SSE"],
       "links": {
         "live": null,
@@ -159,17 +130,11 @@
     },
     {
       "id": "schema-doc",
-      "code": "PRJ-03",
       "name": "SchemaDoc",
       "year": "2024",
       "status": "Open Source",
       "role": "Creator & Maintainer",
-      "outcome": "Created a zero-dependency CLI and static viewer that turns PostgreSQL migration files into searchable, interactive ERD documentation.",
-      "audienceOutcomes": {
-        "recruiter": "Built and maintain an open-source developer tool that automatically keeps database documentation synchronized with SQL migrations in CI.",
-        "client": "Helps engineering teams onboard faster by turning raw database schemas into readable visual maps on every release.",
-        "developer": "Wrote a deterministic SQL DDL parser and static HTML graph generator that runs in CI without needing a live database connection."
-      },
+      "outcome": "Created an open-source CLI and static viewer that turns PostgreSQL migration files into searchable, interactive database documentation.",
       "stack": ["Go", "SQL", "HTML/CSS/JS", "GitHub Actions"],
       "links": {
         "live": null,
@@ -210,117 +175,79 @@
       }
     }
   ],
-  "stackSchema": {
-    "description": "Select any layer to trace how technologies connect across my production stack.",
-    "nodes": [
-      {
-        "id": "ui",
-        "layer": "01 · INTERFACE",
-        "title": "Client & Design Systems",
-        "items": [
-          { "name": "HTML / Semantic DOM", "role": "Structure & A11y" },
-          { "name": "CSS / Design Tokens", "role": "Layout & Theming" },
-          { "name": "TypeScript / React", "role": "Interactive State" }
-        ],
-        "connectsTo": ["api", "quality"]
-      },
-      {
-        "id": "api",
-        "layer": "02 · APPLICATION",
-        "title": "Services & Contracts",
-        "items": [
-          { "name": "Go / Node.js", "role": "HTTP Services & Workers" },
-          { "name": "REST / OpenAPI", "role": "Typed Contracts" },
-          { "name": "SSE / Job Queues", "role": "Realtime & Async" }
-        ],
-        "connectsTo": ["data", "infra"]
-      },
-      {
-        "id": "data",
-        "layer": "03 · STORAGE",
-        "title": "Data & Persistence",
-        "items": [
-          { "name": "PostgreSQL", "role": "Primary Relational Store" },
-          { "name": "SQL Migrations", "role": "Schema Evolution" },
-          { "name": "Redis", "role": "Rate Limits & Ephemeral Cache" }
-        ],
-        "connectsTo": ["infra"]
-      },
-      {
-        "id": "infra",
-        "layer": "04 · DELIVERY",
-        "title": "Runtime & Operations",
-        "items": [
-          { "name": "Docker / Linux", "role": "Reproducible Builds" },
-          { "name": "GitHub Actions", "role": "CI / Automated Checks" },
-          { "name": "OpenTelemetry", "role": "Structured Logs & Traces" }
-        ],
-        "connectsTo": ["quality"]
-      },
-      {
-        "id": "quality",
-        "layer": "05 · VERIFICATION",
-        "title": "Testing & Guardrails",
-        "items": [
-          { "name": "Playwright", "role": "Critical Flow E2E" },
-          { "name": "Unit / Contract Tests", "role": "Domain Invariants" },
-          { "name": "WCAG AA Audits", "role": "Keyboard & Contrast" }
-        ],
-        "connectsTo": ["ui"]
-      }
-    ],
-    "edges": [
-      { "from": "ui", "to": "api", "label": "Typed JSON / SSE" },
-      { "from": "api", "to": "data", "label": "Parameterized SQL" },
-      { "from": "api", "to": "infra", "label": "Containers & Telemetry" },
-      { "from": "data", "to": "infra", "label": "Backups & Migrations" },
-      { "from": "infra", "to": "quality", "label": "CI & Telemetry Gates" },
-      { "from": "quality", "to": "ui", "label": "A11y & E2E Gates" }
-    ]
-  },
-  "experience": [
+  "skills": [
     {
-      "version": "v2024.01",
-      "tag": "CURRENT",
-      "period": "Jan 2024 — Present",
-      "role": "Full-Stack System Developer",
-      "company": "Filipinas Multi-line",
-      "location": "Quezon City / On-Site",
-      "changes": [
-        { "type": "SHIPPED", "text": "Architected LedgerOps, an internal double-entry reconciliation platform replacing four legacy spreadsheets." },
-        { "type": "IMPROVED", "text": "Standardized frontend component tokens and keyboard navigation patterns across three internal operations apps." },
-        { "type": "CHANGED", "text": "Migrated ad-hoc cron scripts to transactional PostgreSQL job queues with explicit retry policies." }
+      "id": "ui",
+      "title": "Frontend & UI",
+      "items": [
+        { "name": "HTML & Accessibility", "role": "Semantic structure & keyboard support" },
+        { "name": "CSS & Design Systems", "role": "Responsive layout & theming" },
+        { "name": "TypeScript / React", "role": "Interactive application state" }
       ]
     },
     {
-      "version": "v2023.10",
-      "tag": "RELEASE",
-      "period": "Oct 2023 — Jan 2024",
-      "role": "Full-Stack Engineer",
-      "company": "Pandayan Bookshop",
-      "location": "Valenzuela City / Onsite",
-      "changes": [
-        { "type": "SHIPPED", "text": "Built the DispatchGrid live routing console and offline-tolerant IndexedDB sync outbox for field technicians." },
-        { "type": "IMPROVED", "text": "Introduced OpenAPI contract validation in CI, catching breaking payload changes before staging deploys." },
-        { "type": "FIXED", "text": "Resolved recurring N+1 reporting queries by adding composite indexes and cursor-based pagination." }
+      "id": "api",
+      "title": "Backend & APIs",
+      "items": [
+        { "name": "Go / Node.js", "role": "Web services & background workers" },
+        { "name": "REST & OpenAPI", "role": "Structured API integrations" },
+        { "name": "Realtime & Job Queues", "role": "Live updates & async processing" }
       ]
     },
     {
-      "version": "v2023.01",
-      "tag": "RELEASE",
-      "period": "Jan 2023 — Apr 2023",
-      "role": "Frontend & Web Engineer",
-      "company": "Deped - School Division Office",
-      "location": "Valenzuela City / On-Site",
-      "changes": [
-        { "type": "SHIPPED", "text": "Delivered accessible client portals, multi-step onboarding flows, and custom CMS dashboards for B2B clients." },
-        { "type": "IMPROVED", "text": "Replaced heavy third-party UI kits with lean CSS custom-property systems to keep bundle sizes minimal." }
+      "id": "data",
+      "title": "Databases & Storage",
+      "items": [
+        { "name": "PostgreSQL", "role": "Relational data modeling & indexing" },
+        { "name": "SQL Migrations", "role": "Versioned schema changes" },
+        { "name": "Redis", "role": "Rate limiting & caching" }
+      ]
+    },
+    {
+      "id": "infra",
+      "title": "Deployment & Testing",
+      "items": [
+        { "name": "Docker & Linux", "role": "Reproducible deployments" },
+        { "name": "GitHub Actions", "role": "Automated CI checks" },
+        { "name": "Playwright & Unit Tests", "role": "End-to-end & regression testing" }
       ]
     }
   ],
-  "ticketOptions": {
-    "types": ["Full-time role", "Freelance project", "Technical advisory"],
-    "budgets": ["Not applicable (Full-time)", "Under $5k", "$5k – $15k", "$15k+", "To be scoped"],
-    "timelines": ["Immediate", "Within 30 days", "Next quarter", "Flexible"]
-  }
+  "experience": [
+    {
+      "current": true,
+      "period": "Jan 2024 — Present",
+      "role": "Full-Stack System Developer",
+      "company": "Filipinas Multi-line",
+      "location": "Quezon City · On-site",
+      "highlights": [
+        "Architected LedgerOps, an internal double-entry reconciliation platform replacing four legacy spreadsheets.",
+        "Standardized frontend components and keyboard navigation across three internal operations applications.",
+        "Replaced manual scheduled scripts with reliable database-backed job queues and retry handling."
+      ]
+    },
+    {
+      "current": false,
+      "period": "Oct 2023 — Jan 2024",
+      "role": "Full-Stack Engineer",
+      "company": "Pandayan Bookshop",
+      "location": "Valenzuela City · On-site",
+      "highlights": [
+        "Built the DispatchGrid live routing console and offline-tolerant sync layer for field technicians.",
+        "Added automated API contract checks in CI to catch breaking changes before staging deploys.",
+        "Fixed slow reporting queries by adding composite database indexes and cursor pagination."
+      ]
+    },
+    {
+      "current": false,
+      "period": "Jan 2023 — Apr 2023",
+      "role": "Frontend & Web Engineer",
+      "company": "DepEd — School Division Office",
+      "location": "Valenzuela City · On-site",
+      "highlights": [
+        "Delivered accessible client portals, multi-step onboarding flows, and custom admin dashboards.",
+        "Replaced heavy third-party UI libraries with lightweight custom CSS to improve page load speed."
+      ]
+    }
+  ]
 }

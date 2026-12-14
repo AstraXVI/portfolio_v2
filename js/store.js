@@ -1,6 +1,5 @@
 /**
- * Lightweight reactive state store shared across default view,
- * command palette, system shell, and case-study drawer.
+ * Lightweight reactive state store for theme, loaded data, and case study drawer.
  */
 
 const listeners = new Set();
@@ -15,21 +14,10 @@ function getInitialTheme() {
     : "light";
 }
 
-export const isMac =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
-
-export const shortcutLabel = isMac ? "⌘K" : "Ctrl K";
-
 export const state = {
   data: null,
   theme: getInitialTheme(),
-  audience: "recruiter", // recruiter | client | developer
-  mode: "default",       // default | system
-  paletteOpen: false,
   activeCaseStudyId: null,
-  selectedSchemaNode: null,
-  selectedSchemaEdge: null,
 };
 
 export function setState(patch) {
@@ -57,17 +45,17 @@ export function subscribe(fn) {
 }
 
 /**
- * Marks background landmarks inert whenever any modal dialog is open.
+ * Marks background landmarks inert while the case study modal is open.
  */
 export function syncBackgroundInert() {
-  const anyModalOpen = Boolean(state.paletteOpen || state.activeCaseStudyId);
-  const bgIds = ["topbar", "main-content", "system-shell-mount"];
+  const modalOpen = Boolean(state.activeCaseStudyId);
+  const bgIds = ["topbar", "main-content"];
   for (const id of bgIds) {
     const el = document.getElementById(id);
-    if (el) el.inert = anyModalOpen;
+    if (el) el.inert = modalOpen;
   }
   const footer = document.querySelector(".site-footer");
-  if (footer) footer.inert = anyModalOpen;
+  if (footer) footer.inert = modalOpen;
 }
 
 /**

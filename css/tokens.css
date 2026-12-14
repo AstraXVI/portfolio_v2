@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Design Tokens — Swiss Architectural Spec / Blueprint Slate
-   WCAG AA+ verified across Light (cool architectural white) & Dark (slate)
+   Design Tokens — Swiss Editorial Slate
+   WCAG AA+ verified across Light & Dark themes
    ========================================================================== */
 
 :root {
-  /* Palette: Light Mode (Default — deliberate cool architectural slate) */
+  /* Palette: Light Mode */
   --bg: #f4f6f8;
   --surface: #ffffff;
   --surface-subtle: #e9edf2;
@@ -30,7 +30,7 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Type Scale */
-  --text-display: clamp(2.125rem, 4.4vw, 3.375rem);
+  --text-display: clamp(2rem, 4.1vw, 3.125rem);
   --text-h2: clamp(1.5rem, 2.5vw, 2rem);
   --text-h3: 1.125rem;
   --text-body: 1rem;
@@ -48,39 +48,29 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
-  --space-20: 5rem;
-  --space-24: 6rem;
 
   /* Layout */
   --container-max: 1040px;
   --container-pad: clamp(1rem, 4vw, 2.5rem);
   --topbar-h: 58px;
-  --sidebar-w: 240px;
 
   /* Radii */
   --radius-sm: 4px;
   --radius-md: 8px;
 
-  /* Motion — Emil Kowalski strong custom curves & asymmetric timing */
+  /* Motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --dur-press: 120ms;
   --dur-fast: 150ms;
-  --dur-palette-in: 140ms;
-  --dur-palette-out: 100ms;
-  --dur-drawer-in: 340ms;
-  --dur-drawer-out: 220ms;
-  --dur-tab: 250ms;
-  --dur-toast: 320ms;
-  --dur-panel: 200ms;
-  --dur-mode: 220ms;
+  --dur-drawer-in: 320ms;
+  --dur-drawer-out: 210ms;
+  --dur-toast: 280ms;
 
   /* Z-index layers */
   --z-topbar: 40;
   --z-drawer: 60;
-  --z-palette: 80;
 }
 
 [data-theme="dark"] {
