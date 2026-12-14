@@ -40,7 +40,7 @@ export function setState(patch) {
     document.documentElement.setAttribute("data-theme", state.theme);
     const metaTheme = document.getElementById("meta-theme-color");
     if (metaTheme) {
-      metaTheme.setAttribute("content", state.theme === "dark" ? "#111315" : "#fafafa");
+      metaTheme.setAttribute("content", state.theme === "dark" ? "#050e24" : "#f8f7f4");
     }
     try {
       localStorage.setItem("portfolio_theme", state.theme);

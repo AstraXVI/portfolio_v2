@@ -112,6 +112,23 @@ function ensureDrawerDom() {
   const panel = backdrop.querySelector(".drawer-panel");
   bindMobileSwipeDismiss(panel);
 
+  let scrollRafPending = false;
+  panel.addEventListener(
+    "scroll",
+    () => {
+      if (scrollRafPending) return;
+      scrollRafPending = true;
+      requestAnimationFrame(() => {
+        scrollRafPending = false;
+        const head = panel.querySelector(".drawer-head");
+        if (head) {
+          head.classList.toggle("is-scrolled", panel.scrollTop > 72);
+        }
+      });
+    },
+    { passive: true }
+  );
+
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) closeCaseStudy();
   });
@@ -400,7 +417,9 @@ export function renderCaseStudyDrawer(data) {
   content.innerHTML = `
     <header class="drawer-head">
       <div class="drawer-head-meta">
-        <span>${esc(project.year)} · ${esc(project.status)}</span>
+        <span class="drawer-head-title" aria-hidden="true">${esc(project.name)}</span>
+        <span class="drawer-head-sep" aria-hidden="true">&middot;</span>
+        <span class="drawer-head-status">${esc(project.year)} · ${esc(project.status)}</span>
       </div>
       <div class="drawer-head-actions">
         <button
@@ -534,6 +553,7 @@ export function renderCaseStudyDrawer(data) {
   if (isProjectSwitch) {
     panel.scrollTop = 0;
   }
+  content.querySelector(".drawer-head")?.classList.toggle("is-scrolled", panel.scrollTop > 72);
 
   content.querySelector("#drawer-close-btn")?.addEventListener("click", () => closeCaseStudy());
 

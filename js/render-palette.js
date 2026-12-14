@@ -30,7 +30,7 @@ export function closeMobileMenu() {
     clearTimeout(mobileMenuCloseTimer);
     mobileMenuCloseTimer = setTimeout(() => {
       if (!mobileMenuOpen) panel.hidden = true;
-    }, 150);
+    }, 240);
   }
 }
 

@@ -6,16 +6,16 @@
 
 const PALETTES = {
   dark: {
-    accent: "#60a5fa",
-    muted: "#94a3b8",
+    accent: "#f07c36",
+    muted: "#8296a8",
     minOpacity: 0.04,
     maxOpacity: 0.14,
     glowBoost: 0.24,
     maxGlowOpacity: 0.42,
   },
   light: {
-    accent: "#1d4ed8",
-    muted: "#64748b",
+    accent: "#b8440c",
+    muted: "#5f748c",
     minOpacity: 0.04,
     maxOpacity: 0.12,
     glowBoost: 0.20,

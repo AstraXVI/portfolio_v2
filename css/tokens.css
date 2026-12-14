@@ -1,31 +1,36 @@
 /* ==========================================================================
-   Design Tokens — Calm Neutral Ramp + Single Cobalt Accent
+   Design Tokens — Midnight Tangerine (Deep Navy, Cool Slate & Tangerine)
    WCAG AA+ verified across Light and Dark themes
    ========================================================================== */
 
 :root {
-  /* Light Theme (Default) */
-  --bg: #fafafa;
+  /* Light Theme — Warm Paper, Midnight Navy Ink & Burnt Tangerine Accent */
+  --bg: #f8f7f4;
   --surface: #ffffff;
-  --surface-subtle: #f4f4f5;
-  --border: #e4e4e7;
-  --border-strong: #c4c4cc;
+  --surface-subtle: #f0f3f7;
+  --border: #d7dfe9;
+  --border-strong: #aebccb;
 
-  --text: #18181b;
-  --text-secondary: #3f3f46;
-  --text-muted: #52525b;
+  --text: #081634;
+  --text-secondary: #263a5c;
+  --text-muted: #4e627a;
 
-  /* Single Accent */
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-subtle: #eff6ff;
+  /* Single Accent (Burnt Tangerine — WCAG AA+ on all light surfaces) */
+  --accent: #b8440c;
+  --accent-hover: #993608;
+  --accent-subtle: #fef3ea;
   --accent-ink: #ffffff;
 
   /* Semantic Status (Availability dot & Result callout only) */
-  --status-open: #15803d;
-  --status-open-bg: #f0fdf4;
+  --status-open: #157347;
+  --status-open-bg: #edf8f2;
 
-  --focus-ring: #1d4ed8;
+  --focus-ring: #b8440c;
+  --backdrop: rgba(8, 22, 52, 0.54);
+
+  /* Tinted Shadows (Midnight Navy base) */
+  --shadow-sm: 0 1px 2px rgba(8, 22, 52, 0.08);
+  --shadow-lg: 0 18px 40px rgba(8, 22, 52, 0.16), 0 2px 6px rgba(8, 22, 52, 0.08);
 
   /* Typography — 2 families only */
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -76,23 +81,28 @@
 }
 
 [data-theme="dark"] {
-  --bg: #111315;
-  --surface: #181b1f;
-  --surface-subtle: #20242a;
-  --border: #2c313a;
-  --border-strong: #434b57;
+  /* Dark Theme — Signature Midnight Tangerine */
+  --bg: #050e24;
+  --surface: #0a1736;
+  --surface-subtle: #10224a;
+  --border: #1a3360;
+  --border-strong: #2d4d82;
 
-  --text: #f4f4f5;
-  --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
+  --text: #f6f3ee;
+  --text-secondary: #cdd7e3;
+  --text-muted: #92a7bd;
 
-  --accent: #60a5fa;
-  --accent-hover: #93c5fd;
-  --accent-subtle: #17253a;
-  --accent-ink: #0f172a;
+  --accent: #f07c36;
+  --accent-hover: #ebae7f;
+  --accent-subtle: #1f1d36;
+  --accent-ink: #050e24;
 
-  --status-open: #4ade80;
-  --status-open-bg: #12261c;
+  --status-open: #5ed999;
+  --status-open-bg: #0a2330;
 
-  --focus-ring: #60a5fa;
+  --focus-ring: #ebae7f;
+  --backdrop: rgba(2, 7, 18, 0.72);
+
+  --shadow-sm: 0 1px 2px rgba(2, 7, 18, 0.42);
+  --shadow-lg: 0 20px 44px rgba(2, 7, 18, 0.56), 0 2px 8px rgba(2, 7, 18, 0.36);
 }

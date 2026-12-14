@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" id="meta-theme-color" content="#fafafa">
+  <meta name="theme-color" id="meta-theme-color" content="#f8f7f4">
   <title>Jhon Paolo Gaita — Full-Stack Web Developer</title>
   <meta name="description" content="Jhon Paolo Gaita is a Full-Stack Web Developer in Manila, Philippines building internal web applications and business websites that help company teams work faster.">
   <link rel="canonical" href="https://astraxvi.github.io/portfolio_v2/">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Ccircle cx='25' cy='7' r='2.5' fill='%2360a5fa'/%3E%3Ctext x='6' y='21.5' fill='%23fafafa' font-family='ui-sans-serif,system-ui,sans-serif' font-size='13' font-weight='600'%3EJG%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050e24'/%3E%3Ccircle cx='25' cy='7' r='2.5' fill='%23f07c36'/%3E%3Ctext x='6' y='21.5' fill='%23f6f3ee' font-family='ui-sans-serif,system-ui,sans-serif' font-size='13' font-weight='600'%3EJG%3C/text%3E%3C/svg%3E">
 
   <!-- Open Graph & Social Sharing -->
   <meta property="og:type" content="website">
@@ -16,9 +16,16 @@
   <meta property="og:title" content="Jhon Paolo Gaita — Full-Stack Web Developer">
   <meta property="og:description" content="Full-Stack Web Developer building internal web applications and business websites that help teams replace manual spreadsheets and get daily work done faster.">
   <meta property="og:url" content="https://astraxvi.github.io/portfolio_v2/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://astraxvi.github.io/portfolio_v2/assets/og-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Jhon Paolo Gaita — Full-Stack Web Developer in Manila, Philippines">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Jhon Paolo Gaita — Full-Stack Web Developer">
   <meta name="twitter:description" content="Full-Stack Web Developer in Manila, Philippines. View selected projects, work experience, resume, and contact links.">
+  <meta name="twitter:image" content="https://astraxvi.github.io/portfolio_v2/assets/og-preview.png">
+  <meta name="twitter:image:alt" content="Jhon Paolo Gaita — Full-Stack Web Developer in Manila, Philippines">
 
   <!-- Prevent theme flash before first paint -->
   <script>
@@ -29,7 +36,7 @@
         var theme = saved || (prefersDark ? "dark" : "light");
         document.documentElement.setAttribute("data-theme", theme);
         var meta = document.getElementById("meta-theme-color");
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#111315" : "#fafafa");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#050e24" : "#f8f7f4");
       } catch (e) {}
     })();
   </script>
@@ -43,6 +50,7 @@
   <link rel="stylesheet" href="css/default.css">
   <link rel="stylesheet" href="css/overlays.css">
   <link rel="stylesheet" href="css/system.css">
+  <link rel="stylesheet" href="css/motion.css">
 </head>
 <body>
   <canvas id="syntax-canvas" class="syntax-canvas" aria-hidden="true" hidden></canvas>

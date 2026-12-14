@@ -20,6 +20,14 @@ import {
   bindCaseStudyTriggers,
 } from "./render-case-study.js";
 import { initDriftingSyntax } from "./drifting-syntax.js";
+import {
+  showSkeleton,
+  endLoading,
+  playIntro,
+  cancelIntro,
+  triggerDiffSweep,
+  initMotion,
+} from "./motion.js";
 
 async function loadPortfolioData() {
   const response = await fetch("data/portfolio.json");
@@ -59,6 +67,8 @@ function bindGlobalControls() {
 }
 
 async function init() {
+  showSkeleton();
+  initMotion();
   const driftingSyntax = initDriftingSyntax(state.theme);
   bindGlobalControls();
   const syncCaseStudyHash = bindCaseStudyTriggers();
@@ -76,19 +86,27 @@ async function init() {
     }
 
     if ("devView" in patch && nextState.data) {
+      cancelIntro();
       driftingSyntax.setActive(nextState.devView);
       renderTopbar(nextState.data);
       renderDevToolbar(nextState.data);
       renderHero(nextState.data);
       renderProjects(nextState.data);
+      if (nextState.devView) {
+        triggerDiffSweep(document.getElementById("projects-mount"));
+      }
     }
 
     if ("audience" in patch && nextState.data) {
+      cancelIntro();
       if (nextState.devView) {
         syncAudienceSwitch(nextState.data, false);
       }
       renderHero(nextState.data);
       renderProjects(nextState.data);
+      if (nextState.devView) {
+        triggerDiffSweep(document.getElementById("projects-mount"));
+      }
       if (nextState.mode === "system") {
         renderSystemShell(nextState.data);
       }
@@ -98,6 +116,9 @@ async function init() {
     }
 
     if ("mode" in patch && nextState.data) {
+      if (nextState.mode === "system") {
+        cancelIntro();
+      }
       renderSystemShell(nextState.data);
     }
 
@@ -118,8 +139,10 @@ async function init() {
     setState({ data });
     renderDefaultPage(data);
     renderDevToolbar(data);
+    playIntro();
     syncCaseStudyHash();
   } catch (err) {
+    endLoading();
     const main = document.getElementById("main-content");
     if (main) {
       main.innerHTML = `

@@ -25,6 +25,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
   line-height: 1.6;
+  overflow-x: clip;
   caret-color: var(--accent);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -143,9 +144,12 @@ a {
   border: 0;
 }
 
-.mono {
+.mono,
+code,
+kbd,
+pre {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
 /* Respect prefers-reduced-motion */
@@ -179,21 +183,21 @@ a {
   [data-theme="dark"] {
     --bg: #ffffff;
     --surface: #ffffff;
-    --surface-subtle: #f4f4f5;
-    --border: #d4d4d8;
-    --border-strong: #a1a1aa;
-    --text: #18181b;
-    --text-secondary: #3f3f46;
-    --text-muted: #52525b;
-    --accent: #1d4ed8;
-    --accent-subtle: #eff6ff;
-    --status-open: #15803d;
-    --status-open-bg: #f0fdf4;
+    --surface-subtle: #f0f3f7;
+    --border: #d7dfe9;
+    --border-strong: #aebccb;
+    --text: #081634;
+    --text-secondary: #263a5c;
+    --text-muted: #4e627a;
+    --accent: #b8440c;
+    --accent-subtle: #fef3ea;
+    --status-open: #157347;
+    --status-open-bg: #edf8f2;
   }
 
   body {
     background: #ffffff !important;
-    color: #18181b !important;
+    color: #081634 !important;
     font-size: 10.5pt;
     line-height: 1.45;
   }
@@ -217,7 +221,7 @@ a {
   .topbar {
     position: static;
     background: transparent !important;
-    border-bottom: 1px solid #d4d4d8;
+    border-bottom: 1px solid #d7dfe9;
   }
 
   .hero,

@@ -1,4 +1,5 @@
 import { state, setState, announceStatus } from "./store.js";
+import { swapLabel } from "./motion.js";
 
 /**
  * Escapes HTML special characters for safe template interpolation.
@@ -41,14 +42,14 @@ export async function copyWithFeedback(btn, text, announcement, fallbackSlot = n
   try {
     await navigator.clipboard.writeText(text);
     if (label && label.isConnected) {
-      label.textContent = "Copied";
+      swapLabel(label, "Copied", { check: true });
     }
     btn?.classList.add("is-copied");
     announceStatus(announcement || "Copied to clipboard");
     clearTimeout(btn._copyResetTimer);
     btn._copyResetTimer = setTimeout(() => {
       if (label && label.isConnected) {
-        label.textContent = defaultText;
+        swapLabel(label, defaultText, { check: false });
       }
       btn?.classList.remove("is-copied");
     }, 2000);
@@ -208,7 +209,7 @@ export function renderHero(data) {
         href="${esc(profile.resumeUrl)}"
         download="${esc(profile.resumeFilename)}"
       >Download Resume</a>
-      <a class="btn btn-lg" href="#contact">Contact</a>
+      <a class="btn btn-lg" href="#contact">Get in touch</a>
     </div>
 
     <dl class="proof-strip" aria-label="Quick facts">
@@ -310,7 +311,7 @@ export function renderProjects(data) {
                     class="btn"
                     href="#case-study/${esc(project.id)}"
                     data-open-case-study="${esc(project.id)}"
-                  >View details</a>
+                  >Read case study <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
                 </div>
               </div>
             </article>
@@ -658,7 +659,7 @@ export function renderContact(data) {
     <div class="contact-grid">
       <div class="contact-card contact-card-email">
         <div class="contact-card-top">
-          <span class="contact-label">Email</span>
+          <span class="contact-label contact-label-primary">Email · Fastest reply</span>
           <button
             type="button"
             class="btn copy-inline-btn"

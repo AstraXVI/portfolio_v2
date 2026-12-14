@@ -12,7 +12,7 @@
     "proofStrip": [
       { "label": "Experience", "value": "3+ years in web development" },
       { "label": "Core stack", "value": "PHP (Laravel), JavaScript, MySQL, SAP integrations" },
-      { "label": "Degree", "value": "Add your degree and school" },
+      { "label": "Degree", "value": "Bachelor of Science in Information Technology" },
       { "label": "Location", "value": "Manila, Philippines · Remote or hybrid" }
     ],
     "resumeUrl": "assets/resume.pdf",
