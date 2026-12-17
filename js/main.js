@@ -26,6 +26,7 @@ import {
   playIntro,
   cancelIntro,
   triggerDiffSweep,
+  setHalftoneSuspended,
   initMotion,
 } from "./motion.js";
 
@@ -73,7 +74,17 @@ async function init() {
   bindGlobalControls();
   const syncCaseStudyHash = bindCaseStudyTriggers();
 
+  const syncHalftoneSuspension = (nextState) => {
+    setHalftoneSuspended(
+      Boolean(nextState.devView || nextState.mode === "system" || nextState.activeCaseStudyId)
+    );
+  };
+
   subscribe((nextState, patch) => {
+    if ("devView" in patch || "mode" in patch || "activeCaseStudyId" in patch) {
+      syncHalftoneSuspension(nextState);
+    }
+
     if ("theme" in patch) {
       driftingSyntax.setTheme(nextState.theme);
       syncThemeIcon();

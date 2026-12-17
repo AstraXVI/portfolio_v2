@@ -729,32 +729,32 @@ html.motion-ready #theme-toggle svg {
 }
 
 /* --------------------------------------------------------------------------
-   7. Halftone Backdrop Textures (Interactive Wave in Hero + Stack Map)
+   7. Halftone Backdrop Textures (Whole-Page Margin & Cursor Wave + Stack Map)
    -------------------------------------------------------------------------- */
+.page-halftone-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  display: block;
+  opacity: 0;
+  transition: opacity 650ms var(--ease);
+}
+
+body.has-live-halftone:not(.is-halftone-suspended) .page-halftone-canvas {
+  opacity: 1;
+}
+
 .hero {
   position: relative;
   isolation: isolate;
-  overflow: clip;
 }
 
 .hero > .container {
   position: relative;
   z-index: 1;
-}
-
-.hero-halftone-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  transition: opacity 650ms var(--ease);
-}
-
-.hero.has-live-halftone .hero-halftone-canvas {
-  opacity: 1;
 }
 
 .hero::before {
@@ -783,7 +783,7 @@ html.motion-ready #theme-toggle svg {
   );
 }
 
-.hero.has-live-halftone::before {
+body.has-live-halftone:not(.is-halftone-suspended) .hero::before {
   opacity: 0;
 }
 
@@ -867,11 +867,11 @@ html.motion-ready #theme-toggle svg {
     transition: none !important;
   }
 
-  .hero-halftone-canvas {
+  .page-halftone-canvas {
     display: none !important;
   }
 
-  .hero.has-live-halftone::before {
+  body.has-live-halftone .hero::before {
     opacity: 1 !important;
   }
 
@@ -924,7 +924,7 @@ html.motion-ready #theme-toggle svg {
 
 @media print {
   .hero::before,
-  .hero-halftone-canvas,
+  .page-halftone-canvas,
   .project-card[data-project-id]::before,
   .contact-card::before,
   .asm-wireframe,

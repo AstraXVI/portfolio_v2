@@ -23,7 +23,8 @@ let introPlayed = false;
 let introTimers = [];
 let activeIntroCleanup = null;
 let motionInitialized = false;
-let heroHalftoneController = null;
+let pageHalftoneController = null;
+let halftoneSuspended = false;
 
 function prefersReducedMotion() {
   return reducedMotionQuery.matches;
@@ -280,7 +281,7 @@ export function playIntro() {
 
   const { forceIntro, speed } = getIntroMode();
   if (shouldSkipIntro(forceIntro)) {
-    startHeroHalftone();
+    startPageHalftone();
     return;
   }
 
@@ -375,7 +376,7 @@ export function playIntro() {
       summaryEl.textContent = originalSummaryText;
     }
     if (pill.isConnected) pill.remove();
-    startHeroHalftone();
+    startPageHalftone();
   };
 
   activeIntroCleanup = cleanup;
@@ -511,33 +512,36 @@ export function swapLabel(label, text, { check = false } = {}) {
 }
 
 /**
- * 5. Infinite Interactive Waving Hero Halftone — starts after intro settles.
- *    Travels in a calm diagonal wave, swells & deflects around the cursor,
- *    and ripples on click. Auto-pauses when off-screen or tab is hidden.
+ * 5. Whole-Page "Margin & Cursor" Waving Halftone — starts after intro settles.
+ *    Uses a single fixed viewport canvas (18px staggered pitch) with:
+ *    - Upper-right Hero wash that softly fades out as you scroll past the Hero
+ *    - Quiet 880px reading column + waving dots in the outer page margins
+ *    - Interactive cursor spotlight & click ripples anywhere on the page
+ *    Auto-pauses when suspended (Developer View / System Console / modal),
+ *    when the tab is hidden, or when prefers-reduced-motion is enabled.
  */
-function createHeroHalftone() {
-  const hero = document.querySelector(".hero");
-  if (!hero) return null;
-
-  const canvas = el("canvas", "hero-halftone-canvas", { "aria-hidden": "true" });
-  hero.prepend(canvas);
+function createPageHalftone() {
+  const canvas = el("canvas", "page-halftone-canvas", { "aria-hidden": "true" });
+  document.body.prepend(canvas);
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) {
     canvas.remove();
     return null;
   }
 
-  const STEP = 14;
+  const STEP = 18;
   const POINTER_RADIUS = 175;
   const MAX_RIPPLES = 4;
 
   let width = 0;
   let height = 0;
+  let heroHeight = 560;
   let dpr = 1;
   let dots = [];
   let rafId = 0;
+  let suspendTimer = 0;
   let running = false;
-  let inView = true;
+  let suspended = false;
   let elapsed = 0;
   let lastTs = 0;
   let palette = null;
@@ -559,54 +563,83 @@ function createHeroHalftone() {
       ? {
           ink: [122, 156, 206],
           accent: [240, 124, 54],
-          baseAlpha: 0.25,
-          accentAlpha: 0.52,
+          baseAlpha: 0.24,
+          accentAlpha: 0.5,
         }
       : {
           ink: [8, 22, 52],
           accent: [184, 68, 12],
-          baseAlpha: 0.16,
-          accentAlpha: 0.4,
+          baseAlpha: 0.15,
+          accentAlpha: 0.38,
         };
   }
 
   function rebuildGrid() {
-    const rect = hero.getBoundingClientRect();
-    const nextW = Math.max(1, Math.round(rect.width));
-    const nextH = Math.max(1, Math.round(rect.height));
+    const nextW = Math.max(1, window.innerWidth);
+    const nextH = Math.max(1, window.innerHeight);
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
 
     width = nextW;
     height = nextH;
     dpr = nextDpr;
 
+    const heroEl = document.querySelector(".hero");
+    heroHeight = Math.max(320, heroEl ? Math.round(heroEl.getBoundingClientRect().height) : 560);
+
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const cx = width * 0.86;
-    const cy = height * 0.24;
-    const rx = Math.max(width * 0.58, 300);
-    const ry = Math.max(height * 0.84, 240);
+    // Upper-right Hero wash geometry (fades smoothly with scrollY)
+    const heroCx = width * 0.86;
+    const heroCy = Math.min(height * 0.32, heroHeight * 0.36);
+    const heroRx = Math.max(width * 0.54, 300);
+    const heroRy = Math.max(Math.min(height, heroHeight) * 0.82, 240);
+
+    // Reading column center-mask geometry (880px container stays calm & readable)
+    const centerX = width * 0.5;
+    const halfCol = Math.min(width * 0.44, 425);
+    const gutterSpan = Math.max(110, width * 0.15);
 
     const nextDots = [];
     let row = 0;
     for (let y = STEP * 0.5; y <= height + STEP * 0.5; y += STEP) {
       const offsetX = row % 2 === 1 ? STEP * 0.5 : 0;
       for (let x = offsetX; x <= width + STEP * 0.5; x += STEP) {
-        const dx = (x - cx) / rx;
-        const dy = (y - cy) / ry;
-        const d = Math.hypot(dx, dy);
-        const baseMask = d >= 1 ? 0 : Math.pow(1 - d, 1.5);
-        nextDots.push({ x, y, baseMask });
+        // 1. Hero corner mask
+        const hdx = (x - heroCx) / heroRx;
+        const hdy = (y - heroCy) / heroRy;
+        const hd = Math.hypot(hdx, hdy);
+        const heroMask = hd >= 1 ? 0 : Math.pow(1 - hd, 1.5);
+
+        // 2. Outer margin mask (desktop/tablet gutters outside the 880px column)
+        const distFromCenter = Math.abs(x - centerX);
+        const rawGutter =
+          width > 940 ? Math.max(0, Math.min(1, (distFromCenter - halfCol) / gutterSpan)) : 0;
+        const marginMask = Math.pow(rawGutter, 1.15) * 0.72;
+
+        // 3. Pointer attenuation factor (softer inside text column, livelier in margins/hero)
+        const inColumn = distFromCenter < halfCol;
+        const pointerWeight = inColumn ? 0.5 : 0.88;
+
+        nextDots.push({ x, y, heroMask, marginMask, pointerWeight });
       }
       row++;
     }
     dots = nextDots;
   }
 
+  function isOverlayOpen() {
+    const main = document.getElementById("main-content");
+    return Boolean(main && main.inert);
+  }
+
   function render(dt) {
     elapsed += dt;
+
+    const scrollY = window.scrollY || 0;
+    const heroScrollFactor = Math.max(0, 1 - scrollY / (heroHeight * 0.85));
+    const scrollPhase = scrollY * 0.0045;
 
     // Smoothly track cursor and fade interactive field on leave
     const follow = 1 - Math.exp(-12 * dt);
@@ -641,6 +674,8 @@ function createHeroHalftone() {
 
     for (let i = 0; i < dots.length; i++) {
       const dot = dots[i];
+      const staticMask = Math.max(dot.marginMask, dot.heroMask * heroScrollFactor);
+
       let pointerProx = 0;
       let dx = 0;
       let dy = 0;
@@ -663,42 +698,49 @@ function createHeroHalftone() {
           const rp = ripples[r];
           const rDist = Math.hypot(dot.x - rp.x, dot.y - rp.y);
           const band = Math.abs(rDist - rp.radius);
-          if (band < 46) {
-            const ring = 1 - band / 46;
+          if (band < 48) {
+            const ring = 1 - band / 48;
             const decay = 1 - rp.age / rp.duration;
             rippleBoost = Math.max(rippleBoost, ring * ring * decay);
           }
         }
       }
 
-      const influence = Math.min(1, dot.baseMask + pointerProx * 0.85 + rippleBoost * 0.9);
+      const pointerScale = dot.heroMask * heroScrollFactor > 0.15 ? 0.88 : dot.pointerWeight;
+      const influence = Math.min(
+        1,
+        staticMask + pointerProx * pointerScale + rippleBoost * (pointerScale + 0.12)
+      );
       if (influence < 0.025) continue;
 
       const wave =
-        Math.sin(dot.x * 0.017 + dot.y * 0.013 - elapsed * 1.55) * 0.65 +
-        Math.cos(dot.x * 0.01 - dot.y * 0.015 - elapsed * 0.95) * 0.35;
+        Math.sin(dot.x * 0.015 + dot.y * 0.012 + scrollPhase - elapsed * 1.45) * 0.65 +
+        Math.cos(dot.x * 0.009 - dot.y * 0.014 - elapsed * 0.9) * 0.35;
       const waveNorm = wave * 0.5 + 0.5;
 
       const radius =
-        (0.65 + waveNorm * 1.15) * (0.45 + 0.55 * influence) +
-        pointerProx * 1.2 +
-        rippleBoost * 1.35;
+        (0.7 + waveNorm * 1.2) * (0.45 + 0.55 * influence) +
+        pointerProx * pointerScale * 1.35 +
+        rippleBoost * 1.4;
 
       let drawX = dot.x;
       let drawY = dot.y;
       if (pointerProx > 0.01 && dist > 0.1) {
-        const push = pointerProx * 4.5;
+        const push = pointerProx * 4.2;
         drawX += (dx / dist) * push;
         drawY += (dy / dist) * push;
       }
 
-      const accentMix = Math.min(1, waveNorm * 0.42 + pointerProx * 0.78 + rippleBoost * 0.85);
+      const accentMix = Math.min(
+        1,
+        waveNorm * 0.4 + pointerProx * 0.76 + rippleBoost * 0.84
+      );
       const rCol = Math.round(ink[0] + (accent[0] - ink[0]) * accentMix);
       const gCol = Math.round(ink[1] + (accent[1] - ink[1]) * accentMix);
       const bCol = Math.round(ink[2] + (accent[2] - ink[2]) * accentMix);
       const alpha =
         (baseAlpha + (accentAlpha - baseAlpha) * accentMix) *
-        Math.min(1, influence * (0.68 + 0.32 * waveNorm) + pointerProx * 0.35 + rippleBoost * 0.35);
+        Math.min(1, influence * (0.68 + 0.32 * waveNorm) + pointerProx * 0.32 + rippleBoost * 0.35);
 
       ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
       ctx.beginPath();
@@ -708,7 +750,7 @@ function createHeroHalftone() {
   }
 
   function tick(ts) {
-    if (!running || !inView || document.hidden || prefersReducedMotion()) {
+    if (!running || document.hidden || prefersReducedMotion()) {
       rafId = 0;
       return;
     }
@@ -721,7 +763,7 @@ function createHeroHalftone() {
   }
 
   function resumeLoop() {
-    if (!running || !inView || document.hidden || prefersReducedMotion() || rafId) return;
+    if (!running || suspended || document.hidden || prefersReducedMotion() || rafId) return;
     lastTs = 0;
     rafId = requestAnimationFrame(tick);
   }
@@ -734,23 +776,25 @@ function createHeroHalftone() {
   }
 
   const onPointerMove = (e) => {
-    if (!running || prefersReducedMotion()) return;
-    const rect = hero.getBoundingClientRect();
-    pointer.tx = e.clientX - rect.left;
-    pointer.ty = e.clientY - rect.top;
+    if (!running || suspended || prefersReducedMotion() || isOverlayOpen()) return;
+    pointer.tx = e.clientX;
+    pointer.ty = e.clientY;
     pointer.targetStrength = 1;
   };
 
-  const onPointerLeave = () => {
+  const onPointerOut = (e) => {
+    if (!e.relatedTarget) pointer.targetStrength = 0;
+  };
+
+  const onBlur = () => {
     pointer.targetStrength = 0;
   };
 
   const onPointerDown = (e) => {
-    if (!running || prefersReducedMotion()) return;
-    const rect = hero.getBoundingClientRect();
+    if (!running || suspended || prefersReducedMotion() || isOverlayOpen()) return;
     ripples.push({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
+      x: e.clientX,
+      y: e.clientY,
       radius: 0,
       age: 0,
       duration: 1.15,
@@ -777,32 +821,15 @@ function createHeroHalftone() {
   const scheduleResize = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (running) rebuildGrid();
-    }, 80);
+      if (running && !suspended) rebuildGrid();
+    }, 100);
   };
-
-  const resizeObserver =
-    typeof ResizeObserver === "function" ? new ResizeObserver(scheduleResize) : null;
-  resizeObserver?.observe(hero);
   window.addEventListener("resize", scheduleResize, { passive: true });
 
-  const intersectionObserver =
-    typeof IntersectionObserver === "function"
-      ? new IntersectionObserver(
-          (entries) => {
-            inView = Boolean(entries[0]?.isIntersecting);
-            if (inView) resumeLoop();
-            else pauseLoop();
-          },
-          { threshold: 0.01 }
-        )
-      : null;
-  intersectionObserver?.observe(hero);
-
-  hero.addEventListener("pointermove", onPointerMove, { passive: true });
-  hero.addEventListener("pointerleave", onPointerLeave);
-  hero.addEventListener("pointercancel", onPointerLeave);
-  hero.addEventListener("pointerdown", onPointerDown, { passive: true });
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  window.addEventListener("pointerout", onPointerOut, { passive: true });
+  window.addEventListener("blur", onBlur);
+  window.addEventListener("pointerdown", onPointerDown, { passive: true });
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   readPalette();
@@ -810,30 +837,63 @@ function createHeroHalftone() {
   return {
     start() {
       if (prefersReducedMotion()) return;
-      if (running) {
-        resumeLoop();
-        return;
-      }
+      clearTimeout(suspendTimer);
       running = true;
       rebuildGrid();
-      hero.classList.add("has-live-halftone");
-      resumeLoop();
+      document.body.classList.add("has-live-halftone");
+      document.body.classList.toggle("is-halftone-suspended", suspended);
+      if (!suspended) {
+        resumeLoop();
+      }
+    },
+    setSuspended(next) {
+      const nextVal = Boolean(next);
+      if (nextVal === suspended) return;
+      suspended = nextVal;
+      clearTimeout(suspendTimer);
+      document.body.classList.toggle("is-halftone-suspended", suspended);
+
+      if (suspended) {
+        pointer.targetStrength = 0;
+        // Let the 650ms CSS opacity fade complete, then drop CPU to 0%
+        suspendTimer = setTimeout(() => {
+          if (suspended) {
+            pauseLoop();
+            ctx.clearRect(0, 0, width, height);
+          }
+        }, 680);
+      } else if (running && !prefersReducedMotion()) {
+        rebuildGrid();
+        resumeLoop();
+      }
     },
     stop() {
       running = false;
+      clearTimeout(suspendTimer);
       pauseLoop();
-      hero.classList.remove("has-live-halftone");
+      document.body.classList.remove("has-live-halftone", "is-halftone-suspended");
       ctx.clearRect(0, 0, width, height);
     },
   };
 }
 
-function startHeroHalftone() {
+function startPageHalftone() {
   if (prefersReducedMotion()) return;
-  if (!heroHalftoneController) {
-    heroHalftoneController = createHeroHalftone();
+  if (!pageHalftoneController) {
+    pageHalftoneController = createPageHalftone();
   }
-  heroHalftoneController?.start();
+  pageHalftoneController?.setSuspended(halftoneSuspended);
+  pageHalftoneController?.start();
+}
+
+/**
+ * Suspends or resumes the whole-page waving halftone (e.g. during Developer View
+ * where drifting-syntax takes over, or when System Console / Case Study is open).
+ */
+export function setHalftoneSuspended(suspended) {
+  halftoneSuspended = Boolean(suspended);
+  document.body.classList.toggle("is-halftone-suspended", halftoneSuspended);
+  pageHalftoneController?.setSuspended(halftoneSuspended);
 }
 
 /**
@@ -946,9 +1006,9 @@ export function initMotion() {
     if (prefersReducedMotion()) {
       clearCardEffects();
       if (activeIntroCleanup) activeIntroCleanup();
-      heroHalftoneController?.stop();
+      pageHalftoneController?.stop();
     } else if (introPlayed) {
-      startHeroHalftone();
+      startPageHalftone();
     }
   });
 }
